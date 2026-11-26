@@ -12,9 +12,10 @@ import (
 // undocumented parameter.
 func TestParamDocsCoverRoutes(t *testing.T) {
 	tables := map[string][]page{
-		"pages":          pages,
-		"generatedPages": generatedPages,
-		"czPages":        czPages,
+		"pages":           pages,
+		"generatedPages":  generatedPages,
+		"czPages":         czPages,
+		"artAuctionPages": artAuctionPages,
 	}
 	for table, list := range tables {
 		for _, p := range list {

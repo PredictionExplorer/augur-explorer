@@ -25,7 +25,7 @@ type navGroup struct {
 func projectNav(project string) []navGroup {
 	switch project {
 	case "cosmicsignature":
-		return cgNav
+		return cosmicsignatureNav
 	case "randomwalk":
 		return rwNav
 	case "chaoszero":
@@ -33,6 +33,10 @@ func projectNav(project string) []navGroup {
 	}
 	return nil
 }
+
+// cosmicsignatureNav is the full CosmicSignature sidebar: the game groups
+// followed by the V4 art-auction groups (artauction.go).
+var cosmicsignatureNav = append(append([]navGroup{}, cgNav...), artAuctionNav...)
 
 var cgNav = []navGroup{
 	{Title: "Game", Items: []navItem{

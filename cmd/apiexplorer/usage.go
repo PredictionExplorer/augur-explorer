@@ -31,6 +31,7 @@ var paramDocs = map[string]string{
 	"evtlog_start":  "event-log id the range starts at (inclusive)",
 	"evtlog_end":    "event-log id the range ends at (inclusive)",
 	"token_id":      "NFT token id",
+	"nft_id":        "CosmicSignature NFT id of the auctioned piece (FirstNftId..FirstNftId+NumNfts-1 of a batch)",
 	"token_addr":    "NFT contract address: 0x followed by 40 hex digits",
 	"name":          "token name (or a part of it) to search for",
 	"record_id":     "record id, as returned by the matching list endpoint (RecordId fields)",

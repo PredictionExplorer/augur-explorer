@@ -1,0 +1,28 @@
+<title>Art Auction Settlements</title>
+<div class="page-header">
+	<h1>Art Auction Settlements</h1>
+	<div class="subtitle">AuctionSettled events: the auction concluded, proceeds fixed, NFT awaiting its claim</div>
+</div>
+
+<div class="section-card">
+	<table class="data-table">
+		<tr>
+			<th>Block</th>
+			<th>DateTime</th>
+			<th class="center">NFT</th>
+			<th class="center">Round</th>
+			<th>Winner</th>
+			<th class="right">Winning bid</th>
+		</tr>
+		{{- range .Settlements}}
+		<tr>
+			<td>{{arbiscanTx .TxHash .BlockNum}}</td>
+			<td>{{shortTime .DateTime}}</td>
+			<td class="center"><a href="/cosmicsignature/art_auction/bids/by_nft/{{num .NftId}}">{{num .NftId}}</a></td>
+			<td class="center">{{num .RoundNum}}</td>
+			<td class="monospace">{{ethAddrLink .WinnerAddr}}</td>
+			<td class="right">{{printf "%.6f" .AmountEth}} ETH</td>
+		</tr>
+		{{- end}}
+	</table>
+</div>

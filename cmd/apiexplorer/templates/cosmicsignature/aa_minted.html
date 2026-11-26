@@ -1,0 +1,28 @@
+<title>Art Auction Minted Batches</title>
+<div class="page-header">
+	<h1>Art Auction Minted Batches</h1>
+	<div class="subtitle">ArtAuctionNftsMinted game events: the game minting a round&#39;s batch directly to the auction contract</div>
+</div>
+
+<div class="section-card">
+	<table class="data-table">
+		<tr>
+			<th>Block</th>
+			<th>DateTime</th>
+			<th class="center">Round</th>
+			<th>Auction contract</th>
+			<th class="center">First NFT</th>
+			<th class="center">NFTs</th>
+		</tr>
+		{{- range .Minted}}
+		<tr>
+			<td>{{arbiscanTx .TxHash .BlockNum}}</td>
+			<td>{{shortTime .DateTime}}</td>
+			<td class="center">{{num .RoundNum}}</td>
+			<td class="monospace">{{ethAddrLink .ArtAuctionAddr}}</td>
+			<td class="center">{{num .FirstNftId}}</td>
+			<td class="center">{{num .NumNfts}}</td>
+		</tr>
+		{{- end}}
+	</table>
+</div>

@@ -392,4 +392,19 @@ func (a *API) RegisterRoutes(r *httpx.Router) {
 	r.GET("/api/cosmicgame/system/modelist", a.handleSysmodeChanges)
 	r.GET("/api/cosmicgame/system/modelist/{offset}/{limit}", a.handleSysmodeChanges)
 	r.GET("/api/cosmicgame/system/admin_events/{evtlog_start}/{evtlog_end}", a.handleAdminEventsInRange)
+
+	// V4 art auction (cg_art_auction_* tables).
+	r.GET("/api/cosmicgame/art_auction/batches/list/{offset}/{limit}", a.handleArtAuctionBatches)
+	r.GET("/api/cosmicgame/art_auction/bids/list/{offset}/{limit}", a.handleArtAuctionBids)
+	r.GET("/api/cosmicgame/art_auction/bids/by_nft/{nft_id}", a.handleArtAuctionBidsByNft)
+	r.GET("/api/cosmicgame/art_auction/bids/by_user/{user_addr}/{offset}/{limit}", a.handleArtAuctionBidsByUser)
+	r.GET("/api/cosmicgame/art_auction/settlements/list/{offset}/{limit}", a.handleArtAuctionSettlements)
+	r.GET("/api/cosmicgame/art_auction/deliveries/list/{offset}/{limit}", a.handleArtAuctionDeliveries)
+	r.GET("/api/cosmicgame/art_auction/refunds/credited/list/{offset}/{limit}", a.handleArtAuctionRefundsCredited)
+	r.GET("/api/cosmicgame/art_auction/refunds/credited/by_user/{user_addr}/{offset}/{limit}", a.handleArtAuctionRefundsCreditedByUser)
+	r.GET("/api/cosmicgame/art_auction/refunds/withdrawn/list/{offset}/{limit}", a.handleArtAuctionRefundsWithdrawn)
+	r.GET("/api/cosmicgame/art_auction/proceeds/list/{offset}/{limit}", a.handleArtAuctionProceeds)
+	r.GET("/api/cosmicgame/art_auction/minted/list/{offset}/{limit}", a.handleArtAuctionMinted)
+	r.GET("/api/cosmicgame/art_auction/configured/list/{offset}/{limit}", a.handleArtAuctionConfigured)
+	r.GET("/api/cosmicgame/art_auction/surplus/list/{offset}/{limit}", a.handleArtAuctionSurplus)
 }

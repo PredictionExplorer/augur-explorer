@@ -589,6 +589,9 @@ func run() error {
 	for _, p := range czPages {
 		mux.HandleFunc(p.Pattern, s.pageHandler(p))
 	}
+	for _, p := range artAuctionPages {
+		mux.HandleFunc(p.Pattern, s.pageHandler(p))
+	}
 	// Everything else under the project prefixes is a legacy page that
 	// is not ported yet; answer with the styled placeholder.
 	mux.HandleFunc("GET /cosmicsignature/", s.notImplemented)

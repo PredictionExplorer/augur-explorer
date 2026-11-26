@@ -1,0 +1,26 @@
+<title>Art Auction NFT Deliveries</title>
+<div class="page-header">
+	<h1>Art Auction NFT Deliveries</h1>
+	<div class="subtitle">AuctionNftClaimed events: the winner collected the piece (possibly to another recipient)</div>
+</div>
+
+<div class="section-card">
+	<table class="data-table">
+		<tr>
+			<th>Block</th>
+			<th>DateTime</th>
+			<th class="center">NFT</th>
+			<th>Winner</th>
+			<th>Recipient</th>
+		</tr>
+		{{- range .Deliveries}}
+		<tr>
+			<td>{{arbiscanTx .TxHash .BlockNum}}</td>
+			<td>{{shortTime .DateTime}}</td>
+			<td class="center"><a href="/cosmicsignature/art_auction/bids/by_nft/{{num .NftId}}">{{num .NftId}}</a></td>
+			<td class="monospace">{{ethAddrLink .WinnerAddr}}</td>
+			<td class="monospace">{{ethAddrLink .RecipientAddr}}</td>
+		</tr>
+		{{- end}}
+	</table>
+</div>

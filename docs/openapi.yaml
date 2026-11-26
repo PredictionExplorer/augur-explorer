@@ -70,6 +70,8 @@ tags:
     description: Dashboard, aggregate counters, unique participants, leaderboards and bidding analytics.
   - name: cosmicgame-system
     description: System-mode changes, admin events, marketing wallet and blockchain time helpers.
+  - name: cosmicgame-art-auction
+    description: V4 art auction of each round's extra Signatures - batches, bids, settlements, NFT deliveries, refunds, proceeds and admin events.
   - name: randomwalk-tokens
     description: RandomWalk NFT mints, token info, token history and contract addresses.
   - name: randomwalk-trading
@@ -117,6 +119,12 @@ components:
       required: true
       description: Ethereum address of the user (0x-prefixed hex).
       schema: { type: string }
+    NftIdPath:
+      name: nft_id
+      in: path
+      required: true
+      description: CosmicSignature NFT id of the auctioned piece.
+      schema: { type: integer }
     TokenIdPath:
       name: token_id
       in: path
@@ -1140,6 +1148,110 @@ components:
         AmountEth: { type: number, format: double }
         MarketerAid: { type: integer, format: int64 }
         MarketerAddr: { type: string }
+    CGArtAuctionEventRow:
+      type: object
+      description: Shared provenance columns of every art-auction record.
+      properties:
+        RecordId: { type: integer, format: int64 }
+        EvtLogId: { type: integer, format: int64 }
+        BlockNum: { type: integer, format: int64 }
+        TxId: { type: integer, format: int64 }
+        TxHash: { type: string }
+        TimeStamp: { type: integer, format: int64 }
+        DateTime: { type: string }
+    CGArtAuctionBatch:
+      allOf:
+        - $ref: '#/components/schemas/CGArtAuctionEventRow'
+        - type: object
+          properties:
+            RoundNum: { type: integer, format: int64 }
+            FirstNftId: { type: integer, format: int64 }
+            NumNfts: { type: integer, format: int64 }
+            EligibleAt: { type: integer, format: int64 }
+            EligibleDate: { type: string }
+            OpeningBid: { type: string }
+            OpeningBidEth: { type: number, format: double }
+    CGArtAuctionBid:
+      allOf:
+        - $ref: '#/components/schemas/CGArtAuctionEventRow'
+        - type: object
+          properties:
+            NftId: { type: integer, format: int64 }
+            RoundNum: { type: integer, format: int64 }
+            BidderAddr: { type: string }
+            Amount: { type: string }
+            AmountEth: { type: number, format: double }
+            EthPaid: { type: string }
+            EthPaidEth: { type: number, format: double }
+            EndAt: { type: integer, format: int64 }
+            EndDate: { type: string }
+    CGArtAuctionSettled:
+      allOf:
+        - $ref: '#/components/schemas/CGArtAuctionEventRow'
+        - type: object
+          properties:
+            NftId: { type: integer, format: int64 }
+            RoundNum: { type: integer, format: int64 }
+            WinnerAddr: { type: string }
+            Amount: { type: string }
+            AmountEth: { type: number, format: double }
+    CGArtAuctionDelivered:
+      allOf:
+        - $ref: '#/components/schemas/CGArtAuctionEventRow'
+        - type: object
+          properties:
+            NftId: { type: integer, format: int64 }
+            WinnerAddr: { type: string }
+            RecipientAddr: { type: string }
+    CGArtAuctionRefundCredited:
+      allOf:
+        - $ref: '#/components/schemas/CGArtAuctionEventRow'
+        - type: object
+          properties:
+            NftId: { type: integer, format: int64 }
+            BidderAddr: { type: string }
+            Amount: { type: string }
+            AmountEth: { type: number, format: double }
+    CGArtAuctionRefundWithdrawn:
+      allOf:
+        - $ref: '#/components/schemas/CGArtAuctionEventRow'
+        - type: object
+          properties:
+            BidderAddr: { type: string }
+            RecipientAddr: { type: string }
+            Amount: { type: string }
+            AmountEth: { type: number, format: double }
+    CGArtAuctionProceeds:
+      allOf:
+        - $ref: '#/components/schemas/CGArtAuctionEventRow'
+        - type: object
+          properties:
+            NftId: { type: integer, format: int64 }
+            RoundNum: { type: integer, format: int64 }
+            Amount: { type: string }
+            AmountEth: { type: number, format: double }
+    CGArtAuctionMinted:
+      allOf:
+        - $ref: '#/components/schemas/CGArtAuctionEventRow'
+        - type: object
+          properties:
+            RoundNum: { type: integer, format: int64 }
+            ArtAuctionAddr: { type: string }
+            FirstNftId: { type: integer, format: int64 }
+            NumNfts: { type: integer, format: int64 }
+    CGArtAuctionConfigured:
+      allOf:
+        - $ref: '#/components/schemas/CGArtAuctionEventRow'
+        - type: object
+          properties:
+            ArtAuctionAddr: { type: string }
+    CGArtAuctionSurplus:
+      allOf:
+        - $ref: '#/components/schemas/CGArtAuctionEventRow'
+        - type: object
+          properties:
+            Amount: { type: string }
+            AmountEth: { type: number, format: double }
     CGSystemModeRec:
       type: object
       properties:
@@ -6134,6 +6246,331 @@ paths:
                       StakedTokensRWalk:
                         type: array
                         items: { $ref: '#/components/schemas/CGStakedTokenRWalkRec' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/batches/list/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction batches (V4)
+      description: AuctionBatchRegistered events - each finalized round placing its extra Signatures on individual auctions.
+      parameters:
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction batches (V4), newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Batches:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionBatch' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/bids/list/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction bids
+      description: AuctionBidPlaced events. A leading bidder raising their own bid pays only the difference (EthPaid).
+      parameters:
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction bids, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Bids:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionBid' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/bids/by_nft/{nft_id}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: One auctioned NFT's bid history
+      description: All bids on one NFT in event order (unpaged - one auction sees a handful of bids).
+      parameters:
+        - $ref: '#/components/parameters/NftIdPath'
+      responses:
+        '200':
+          description: The NFT's bids in event order.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      NftId: { type: integer, format: int64 }
+                      Bids:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionBid' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/bids/by_user/{user_addr}/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction bids of one user
+      description: Returns HTTP 200 with an empty list when the wallet is not indexed.
+      parameters:
+        - $ref: '#/components/parameters/UserAddrPath'
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction bids of one user, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Bids:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionBid' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/settlements/list/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction settlements
+      description: AuctionSettled events - the auction concluded, proceeds fixed, NFT awaiting its claim.
+      parameters:
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction settlements, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Settlements:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionSettled' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/deliveries/list/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction NFT deliveries
+      description: AuctionNftClaimed events - the winner collected the piece (possibly to another recipient).
+      parameters:
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction NFT deliveries, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Deliveries:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionDelivered' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/refunds/credited/list/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction refund credits
+      description: RefundCredited events - an outbid bid became withdrawable credit.
+      parameters:
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction refund credits, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Refunds:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionRefundCredited' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/refunds/credited/by_user/{user_addr}/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction refund credits of one user
+      description: Returns HTTP 200 with an empty list when the wallet is not indexed.
+      parameters:
+        - $ref: '#/components/parameters/UserAddrPath'
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction refund credits of one user, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Refunds:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionRefundCredited' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/refunds/withdrawn/list/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction refund withdrawals
+      description: RefundWithdrawn events - credited refunds paid out.
+      parameters:
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction refund withdrawals, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Withdrawals:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionRefundWithdrawn' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/proceeds/list/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction proceeds
+      description: AuctionProceedsForwarded events - settled-auction ETH sent onward to the game.
+      parameters:
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction proceeds, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Proceeds:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionProceeds' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/minted/list/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction minted batches
+      description: ArtAuctionNftsMinted game events - the game minting a round's batch directly to the auction contract.
+      parameters:
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction minted batches, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Minted:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionMinted' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/configured/list/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction configuration events
+      description: ArtAuctionConfigured admin events - the game pointed at an auction contract.
+      parameters:
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction configuration events, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Configured:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionConfigured' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/surplus/list/{offset}/{limit}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction surplus receipts
+      description: SurplusReceived events - ETH arriving outside the bid flow.
+      parameters:
+        - $ref: '#/components/parameters/OffsetPath'
+        - $ref: '#/components/parameters/LimitPath'
+      responses:
+        '200':
+          description: Art auction surplus receipts, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      Offset: { type: integer }
+                      Limit: { type: integer }
+                      Surplus:
+                        type: array
+                        items: { $ref: '#/components/schemas/CGArtAuctionSurplus' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /api/cosmicgame/marketing/rewards/global/{offset}/{limit}:
