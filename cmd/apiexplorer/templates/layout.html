@@ -37,7 +37,7 @@
 	{{if .Nav}}
 	<aside class="sidebar" id="sidebar">
 		{{range .Nav}}
-		<details class="nav-group" open>
+		<details class="nav-group"{{if navGroupHasPath .Items $.Path}} open{{end}}>
 			<summary>{{.Title}}</summary>
 			{{if .Param}}
 				<input class="nav-param" type="text" data-param="{{.Param}}" placeholder="{{.Hint}}" autocomplete="off" spellcheck="false">
