@@ -20,22 +20,18 @@
 		});
 	}
 
-	// Nav groups: remember which ones the reader opened or closed, so the
-	// sidebar keeps its arrangement across navigations instead of
-	// reorganizing itself around the current page. The server renders only
-	// the active page's group open; that stays the first-visit default and
-	// the floor (the group you navigated into never hides its own link),
-	// while every explicit toggle is saved and wins elsewhere.
+	// Nav groups: every group starts collapsed, and only the reader's own
+	// clicks ever change one — each explicit open/close is saved per
+	// project and restored on load, so the sidebar's arrangement is stable
+	// across navigations and never reorganizes itself around the current
+	// page.
 	var navGroupScope = "navg:" + (location.pathname.split("/")[1] || "") + ":";
 	var navGroups = document.querySelectorAll("details.nav-group");
 	var navRestoring = true;
 	Array.prototype.forEach.call(navGroups, function (groupEl) {
 		var summary = groupEl.querySelector("summary");
 		var key = navGroupScope + (summary ? summary.textContent.trim() : "");
-		var saved = get(key);
-		var holdsActivePage = !!groupEl.querySelector("a.active");
-		if (saved === "1" || holdsActivePage) groupEl.open = true;
-		else if (saved === "0") groupEl.open = false;
+		if (get(key) === "1") groupEl.open = true;
 		groupEl.addEventListener("toggle", function () {
 			if (navRestoring) return;
 			set(key, groupEl.open ? "1" : "0");

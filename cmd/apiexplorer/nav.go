@@ -10,18 +10,6 @@ type navItem struct {
 	Href  string
 }
 
-// navGroupHasPath reports whether one of the group's items links to the page
-// at path. The sidebar renders every group collapsed except the one holding
-// the current page, so a long nav (e.g. cosmicsignature's) opens short.
-func navGroupHasPath(items []navItem, path string) bool {
-	for _, it := range items {
-		if it.Href == path {
-			return true
-		}
-	}
-	return false
-}
-
 type navGroup struct {
 	Title string
 	// Param is the placeholder name used in the group's item links

@@ -457,7 +457,6 @@ func templateFuncs() template.FuncMap {
 		"shortTime":       shortTime,
 		"adminEventHelp":  adminEventHelp,
 		"roundRangeLabel": roundRangeLabel,
-		"navGroupHasPath": navGroupHasPath,
 		// Dashboard-style helpers (hover.go).
 		"shortHex":    shortHex,
 		"hexCell":     hexCell,
