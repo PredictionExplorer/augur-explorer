@@ -112,12 +112,17 @@ func (r *Repo) ArtAuctionDeliveries(ctx context.Context, offset, limit int) ([]c
 }
 
 const auctionRefundCreditedSelect = `SELECT ` + auctionEventCols + `,
-		t.nft_id, ba.addr, t.amount::TEXT, (t.amount/1e18)::FLOAT8
+		t.nft_id, ba.addr, t.amount::TEXT, (t.amount/1e18)::FLOAT8,
+		EXISTS(SELECT 1 FROM cg_art_auction_refund_withdrawn w
+			WHERE w.bidder_aid = t.bidder_aid
+			  AND (w.block_num > t.block_num
+			       OR (w.block_num = t.block_num
+			           AND COALESCE(w.evtlog_id,0) > COALESCE(t.evtlog_id,0))))
 	FROM cg_art_auction_refund_credited t JOIN address ba ON t.bidder_aid = ba.address_id `
 
 func scanAuctionRefundCredited(rows pgx.Rows, rec *cgmodel.ApiAuctionRefundCredited) error {
 	return scanAuctionEventRow(rows, &rec.AuctionEventRow,
-		&rec.NftId, &rec.BidderAddr, &rec.Amount, &rec.AmountEth)
+		&rec.NftId, &rec.BidderAddr, &rec.Amount, &rec.AmountEth, &rec.Withdrawn)
 }
 
 // ArtAuctionRefundsCredited returns outbid-refund credits newest-first.

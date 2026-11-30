@@ -72,6 +72,11 @@ type ApiAuctionRefundCredited struct {
 	BidderAddr string
 	Amount     string
 	AmountEth  float64
+	// Withdrawn reports whether this credit has since left the contract:
+	// withdrawRefund always empties the bidder's whole balance, so a credit
+	// is withdrawn exactly when the same bidder has a later RefundWithdrawn
+	// event, and still held by the contract otherwise.
+	Withdrawn bool
 }
 
 // ApiAuctionRefundWithdrawn is one RefundWithdrawn event.
