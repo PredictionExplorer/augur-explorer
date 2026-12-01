@@ -25,7 +25,10 @@ func (r *Repo) ContractAddrs(ctx context.Context) (cgmodel.ContractAddrs, error)
 			cg.staking_wallet_rwalk_addr,
 			cg.marketing_wallet_addr,
 			COALESCE((SELECT marketplace_addr FROM rw_contracts LIMIT 1), '') AS marketplace_addr,
-			cg.implementation_addr
+			cg.implementation_addr,
+			COALESCE((SELECT a.addr FROM cg_art_auction_configured c
+				JOIN address a ON a.address_id = c.art_auction_aid
+				ORDER BY c.id DESC LIMIT 1), '') AS art_auction_addr
 		FROM cg_contracts cg`
 	var out cgmodel.ContractAddrs
 	err := r.q(ctx).QueryRow(ctx, query).Scan(
@@ -41,6 +44,7 @@ func (r *Repo) ContractAddrs(ctx context.Context) (cgmodel.ContractAddrs, error)
 		&out.MarketingWalletAddr,
 		&out.MarketplaceAddr,
 		&out.ImplementationAddr,
+		&out.ArtAuctionAddr,
 	)
 	if err != nil {
 		return cgmodel.ContractAddrs{}, store.WrapError("cosmic game contract addrs", err)

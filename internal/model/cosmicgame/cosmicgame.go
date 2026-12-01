@@ -19,6 +19,10 @@ type ContractAddrs struct {
 	// MarketplaceAddr is rw_contracts.marketplace_addr (RandomWalk NFT marketplace); included on dashboard ContractAddrs.
 	MarketplaceAddr    string
 	ImplementationAddr string
+	// ArtAuctionAddr is the V4 art auction the game currently points at:
+	// the latest ArtAuctionConfigured event's address (the auction is not
+	// part of the static cg_contracts registry). Empty before initializeV4.
+	ArtAuctionAddr string
 	// PrizesWalletAddrs is every prizes wallet the game has ever used:
 	// PrizesWalletAddr (the current one) first, then each superseded wallet
 	// an indexed PrizesWalletAddressChanged event introduced. Old wallets

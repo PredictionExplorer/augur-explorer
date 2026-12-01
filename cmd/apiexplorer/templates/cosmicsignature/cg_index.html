@@ -139,6 +139,7 @@
 			{{with .ContractAddrs}}
 			<tr><th>game</th><td>{{hexCell .CosmicGameAddr}}</td></tr>
 			<tr><th>implementation</th><td>{{hexCell .ImplementationAddr}}</td></tr>
+			{{if .ArtAuctionAddr}}<tr><th>art auction (V4)</th><td>{{hexCell .ArtAuctionAddr}}</td></tr>{{end}}
 			<tr><th>CS NFT</th><td>{{hexCell .CosmicSignatureAddr}}</td></tr>
 			<tr><th>CosmicToken</th><td>{{hexCell .CosmicTokenAddr}}</td></tr>
 			<tr><th>DAO</th><td>{{hexCell .CosmicDaoAddr}}</td></tr>

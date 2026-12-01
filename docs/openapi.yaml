@@ -592,6 +592,11 @@ components:
         MarketingWalletAddr: { type: string }
         MarketplaceAddr: { type: string }
         ImplementationAddr: { type: string }
+        ArtAuctionAddr:
+          type: string
+          description: >-
+            The V4 art auction the game currently points at (latest
+            ArtAuctionConfigured event). Empty before initializeV4.
     CGUniqueBidder:
       type: object
       properties:
