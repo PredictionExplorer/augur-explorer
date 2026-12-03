@@ -386,7 +386,10 @@ INSERT INTO tmap VALUES
 \if :is_v3
 INSERT INTO tmap VALUES
  (ARRAY['a787f265'],            ARRAY['cg_adm_eth_bid_refund_gas_limit'],'EthBidRefundAmountInGasToSwallowMaxLimitChanged','ERROR'),
- (ARRAY['a0f59128'],            ARRAY['cg_arbitrum_error'],       'ArbitrumError',                     'ERROR'),
+ -- V3.1 replaced ArbitrumError(string) with one parameterless event per
+ -- failing precompile call; all five topics land in cg_arbitrum_error.
+ (ARRAY['a0f59128','a8d743ae','de09184d','20bc709a','1031a982'],
+                                ARRAY['cg_arbitrum_error'],       'ArbitrumError (legacy + 4 per-call variants)','ERROR'),
  (ARRAY['5a775510'],            ARRAY['cg_adm_cst_price_decline_mul'],'CstBidPriceDeclineMultiplierChanged','ERROR'),
  (ARRAY['dca564ea'],            ARRAY['cg_adm_cst_price_decline_mul_div'],'CstBidPriceDeclineMultiplierChangeDivisorChanged','ERROR');
 \endif
