@@ -18,10 +18,13 @@
 -- or invoke directly:
 --   psql "$DATABASE_URL" -f scripts/validate-db.sql
 --
--- Works against both the v2 (pre-migration) and v3 database schemas: the
--- schema version is auto-detected from the presence of the v3-only tables,
--- v3-only checks are skipped on a v2 database, and a partially migrated
--- schema aborts the run.
+-- Works against the v2 (pre-migration), v3 and v4 database schemas: the
+-- schema version is auto-detected from the presence of the v3-only and
+-- v4-only tables, version-specific checks are skipped on older databases,
+-- and a partially migrated schema aborts the run. The v4 additions (SECTION
+-- K) validate the CosmicSignatureArtAuction event stream: batch registration
+-- against the game's mint announcements, offer timing/raise/escrow rules,
+-- refund credit bookkeeping, settlement, delivery and proceeds forwarding.
 --
 -- The script is read-only with respect to your data: it only creates
 -- TEMPORARY tables and everything runs inside a transaction that is rolled
@@ -72,6 +75,32 @@ END $$;
 \echo 'Detected schema: v3'
 \else
 \echo 'Detected schema: v2 (v3-only event checks are skipped)'
+\endif
+
+-- V4 (art auction + ChaosZero funding) detection, same scheme: the v4
+-- migrations add the tables probed below; v4-only checks are skipped when
+-- they are absent, and a partial set aborts the run.
+SELECT ((to_regclass('cg_art_auction_batch')            IS NOT NULL)::INT
+      + (to_regclass('cg_art_auction_bid')              IS NOT NULL)::INT
+      + (to_regclass('cg_art_auction_settled')          IS NOT NULL)::INT
+      + (to_regclass('cg_art_auction_refund_credited')  IS NOT NULL)::INT
+      + (to_regclass('cg_art_auction_refund_withdrawn') IS NOT NULL)::INT
+      + (to_regclass('cg_art_auction_nft_delivered')    IS NOT NULL)::INT
+      + (to_regclass('cg_art_auction_proceeds')         IS NOT NULL)::INT
+      + (to_regclass('cg_art_auction_surplus')          IS NOT NULL)::INT
+      + (to_regclass('cg_art_auction_nfts_minted')      IS NOT NULL)::INT
+      + (to_regclass('cg_art_auction_configured')       IS NOT NULL)::INT
+      + (to_regclass('cg_adm_art_auction_opening_bid')  IS NOT NULL)::INT
+      + (to_regclass('cg_chaos_zero_cycle_funded')      IS NOT NULL)::INT)
+       AS v4_tbl_count \gset
+SELECT (:v4_tbl_count = 12) AS is_v4, (:v4_tbl_count NOT IN (0,12)) AS v4_partial \gset
+\if :v4_partial
+DO $$ BEGIN RAISE EXCEPTION
+	'only some v4 tables exist: half-applied migration? (cg_art_auction_*, cg_adm_art_auction_opening_bid, cg_chaos_zero_cycle_funded)';
+END $$;
+\endif
+\if :is_v4
+\echo 'Detected schema: v4 (art auction checks enabled)'
 \endif
 \echo ''
 
@@ -348,6 +377,24 @@ INSERT INTO tmap VALUES
  (ARRAY['a0f59128'],            ARRAY['cg_arbitrum_error'],       'ArbitrumError',                     'ERROR'),
  (ARRAY['5a775510'],            ARRAY['cg_adm_cst_price_decline_mul'],'CstBidPriceDeclineMultiplierChanged','ERROR'),
  (ARRAY['dca564ea'],            ARRAY['cg_adm_cst_price_decline_mul_div'],'CstBidPriceDeclineMultiplierChangeDivisorChanged','ERROR');
+\endif
+
+-- v4-only events (game-side V4 announcements and the art-auction contract):
+-- on a pre-v4 schema both sides of the reconciliation are legitimately absent.
+\if :is_v4
+INSERT INTO tmap VALUES
+ (ARRAY['ad558f71'],            ARRAY['cg_art_auction_configured'],      'ArtAuctionConfigured',         'ERROR'),
+ (ARRAY['e5348166'],            ARRAY['cg_adm_art_auction_opening_bid'], 'ArtAuctionOpeningBidChanged',  'ERROR'),
+ (ARRAY['6bfc0084'],            ARRAY['cg_art_auction_nfts_minted'],     'ArtAuctionNftsMinted',         'ERROR'),
+ (ARRAY['2429bfca'],            ARRAY['cg_chaos_zero_cycle_funded'],     'ChaosZeroCycleFunded',         'ERROR'),
+ (ARRAY['f9b36dae'],            ARRAY['cg_art_auction_batch'],           'AuctionBatchRegistered',       'ERROR'),
+ (ARRAY['c33f84eb'],            ARRAY['cg_art_auction_bid'],             'AuctionBidPlaced',             'ERROR'),
+ (ARRAY['924e4d9b'],            ARRAY['cg_art_auction_refund_credited'], 'AuctionRefundCredited',        'ERROR'),
+ (ARRAY['d9b108dc'],            ARRAY['cg_art_auction_refund_withdrawn'],'AuctionRefundWithdrawn',       'ERROR'),
+ (ARRAY['a3f81c0e'],            ARRAY['cg_art_auction_settled'],         'AuctionSettled',               'ERROR'),
+ (ARRAY['95cb748a'],            ARRAY['cg_art_auction_nft_delivered'],   'AuctionNftDelivered',          'ERROR'),
+ (ARRAY['4ba11669'],            ARRAY['cg_art_auction_proceeds'],        'AuctionProceedsForwarded',     'ERROR'),
+ (ARRAY['c556a5df'],            ARRAY['cg_art_auction_surplus'],         'AuctionSurplusForwarded',      'ERROR');
 \endif
 
 DO $do$
@@ -1247,6 +1294,240 @@ BEGIN
 			 ON CONFLICT DO NOTHING', t);
 	END LOOP;
 END $do$;
+
+-- ===========================================================================
+-- SECTION K: V4 art auction mechanics (CosmicSignatureArtAuction)
+--
+-- Contract constants (immutable; the contract is non-upgradeable, a change
+-- means a new contract announced through ArtAuctionConfigured):
+--   NFTS_PER_BATCH            = 8
+--   ELIGIBILITY_DELAY         = 7 days
+--   AUCTION_DURATION          = 48 hours
+--   MINIMUM_INCREASE_DIVISOR  = 10   (minimum raise = ceil(highest/10))
+--   EXTENSION_DURATION        = 10 minutes (anti-snipe)
+-- Every check rebuilds the contract's rules from the indexed event stream
+-- alone; on-chain state is not consulted.
+-- ===========================================================================
+\if :is_v4
+
+-- Offers per lot in emission order, with the previous offer alongside.
+CREATE TEMP TABLE aa_offer ON COMMIT DROP AS
+SELECT b.*,
+       ROW_NUMBER()      OVER w AS seq,
+       LAG(b.amount)     OVER w AS prev_amount,
+       LAG(b.bidder_aid) OVER w AS prev_bidder,
+       LAG(b.end_at)     OVER w AS prev_end
+FROM cg_art_auction_bid b
+WINDOW w AS (PARTITION BY b.contract_aid, b.nft_id
+             ORDER BY b.block_num, COALESCE(b.evtlog_id,0));
+
+-- The game's ArtAuctionNftsMinted and the auction's AuctionBatchRegistered
+-- are two halves of one claim transaction; each side must have the other,
+-- block- and range-exact. A missing batch row is exactly the symptom of the
+-- announcement-window hazard (an auction log dropped between the contract's
+-- discovery and its arrival in the fetch filter).
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','every ArtAuctionNftsMinted has its AuctionBatchRegistered','ERROR',COUNT(*),
+       LEFT(STRING_AGG('round '||v.round_num,',' ORDER BY v.round_num),300)
+FROM (SELECT m.round_num FROM cg_art_auction_nfts_minted m
+      LEFT JOIN cg_art_auction_batch b ON b.round_num=m.round_num AND b.block_num=m.block_num
+      WHERE b.id IS NULL OR b.first_nft_id<>m.first_nft_id OR b.num_nfts<>m.num_nfts
+      LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','every AuctionBatchRegistered has its ArtAuctionNftsMinted','ERROR',COUNT(*),
+       LEFT(STRING_AGG('round '||v.round_num,',' ORDER BY v.round_num),300)
+FROM (SELECT b.round_num FROM cg_art_auction_batch b
+      LEFT JOIN cg_art_auction_nfts_minted m ON m.round_num=b.round_num AND m.block_num=b.block_num
+      WHERE m.id IS NULL LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','one batch per round per auction contract','ERROR',COUNT(*),
+       LEFT(STRING_AGG('round '||v.round_num,',' ORDER BY v.round_num),300)
+FROM (SELECT round_num FROM cg_art_auction_batch
+      GROUP BY contract_aid, round_num HAVING COUNT(*) > 1 LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','batches hold exactly 8 lots (NFTS_PER_BATCH)','ERROR',COUNT(*),
+       LEFT(STRING_AGG('round '||v.round_num||' has '||v.num_nfts,',' ORDER BY v.round_num),300)
+FROM (SELECT round_num, num_nfts FROM cg_art_auction_batch WHERE num_nfts <> 8 LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','eligibility opens exactly 7 days after registration','ERROR',COUNT(*),
+       LEFT(STRING_AGG('round '||v.round_num,',' ORDER BY v.round_num),300)
+FROM (SELECT round_num FROM cg_art_auction_batch
+      WHERE eligible_at <> time_stamp + INTERVAL '7 days' LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','batch opening bid is positive and matches the announced setting','ERROR',COUNT(*),
+       LEFT(STRING_AGG('round '||v.round_num,',' ORDER BY v.round_num),300)
+FROM (SELECT b.round_num FROM cg_art_auction_batch b
+      WHERE b.opening_bid <= 0 OR b.opening_bid <> COALESCE(
+        (SELECT a.opening_bid FROM cg_adm_art_auction_opening_bid a
+          WHERE a.block_num < b.block_num
+             OR (a.block_num = b.block_num AND COALESCE(a.evtlog_id,0) <= COALESCE(b.evtlog_id,0))
+          ORDER BY a.block_num DESC, COALESCE(a.evtlog_id,0) DESC LIMIT 1), -1)
+      LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','offers land on registered lots, with the batch round','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id,',' ORDER BY v.nft_id),300)
+FROM (SELECT o.nft_id FROM cg_art_auction_bid o
+      LEFT JOIN cg_art_auction_batch t
+        ON t.contract_aid=o.contract_aid
+       AND o.nft_id BETWEEN t.first_nft_id AND t.first_nft_id + t.num_nfts - 1
+      WHERE t.id IS NULL OR o.round_num <> t.round_num LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','no offers before the lot''s eligibility','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id,',' ORDER BY v.nft_id),300)
+FROM (SELECT o.nft_id FROM cg_art_auction_bid o
+      JOIN cg_art_auction_batch t
+        ON t.contract_aid=o.contract_aid
+       AND o.nft_id BETWEEN t.first_nft_id AND t.first_nft_id + t.num_nfts - 1
+      WHERE o.time_stamp < t.eligible_at LIMIT 100) v;
+
+-- The auction closes AT endAt: a bid stamped >= the running end reverts
+-- on chain (AuctionEnded), so its presence here is an indexing error.
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','no offers at or after the running close','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id||' seq '||v.seq,',' ORDER BY v.nft_id),300)
+FROM (SELECT nft_id, seq FROM aa_offer
+      WHERE seq > 1 AND time_stamp >= prev_end LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','first offer meets the opening bid','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id,',' ORDER BY v.nft_id),300)
+FROM (SELECT o.nft_id FROM aa_offer o
+      JOIN cg_art_auction_batch t
+        ON t.contract_aid=o.contract_aid
+       AND o.nft_id BETWEEN t.first_nft_id AND t.first_nft_id + t.num_nfts - 1
+      WHERE o.seq = 1 AND o.amount < t.opening_bid LIMIT 100) v;
+
+-- minimumNextBid rounds the 10% up: raise >= ceil(previous/10).
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','raises meet the 10% minimum (ceil, MINIMUM_INCREASE_DIVISOR)','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id||' seq '||v.seq,',' ORDER BY v.nft_id),300)
+FROM (SELECT nft_id, seq FROM aa_offer
+      WHERE seq > 1 AND amount < prev_amount + CEIL(prev_amount / 10) LIMIT 100) v;
+
+-- The ETH sent with an offer is the escrow delta: the full amount, or only
+-- the difference when the leader raises their own standing offer.
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','eth paid equals the escrow delta','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id||' seq '||v.seq,',' ORDER BY v.nft_id),300)
+FROM (SELECT nft_id, seq FROM aa_offer
+      WHERE eth_paid <> CASE WHEN seq > 1 AND bidder_aid = prev_bidder
+                             THEN amount - prev_amount ELSE amount END
+      LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','first offer opens a 48-hour window (AUCTION_DURATION)','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id,',' ORDER BY v.nft_id),300)
+FROM (SELECT nft_id FROM aa_offer
+      WHERE seq = 1 AND end_at <> time_stamp + INTERVAL '48 hours' LIMIT 100) v;
+
+-- A later offer leaves the close alone unless under 10 minutes remain, in
+-- which case the close becomes now + 10 minutes: GREATEST of the two.
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','anti-snipe extensions follow the 10-minute rule (EXTENSION_DURATION)','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id||' seq '||v.seq,',' ORDER BY v.nft_id),300)
+FROM (SELECT nft_id, seq FROM aa_offer
+      WHERE seq > 1 AND end_at <> GREATEST(prev_end, time_stamp + INTERVAL '10 minutes')
+      LIMIT 100) v;
+
+-- Dethroning a different leader books their whole standing offer as a
+-- refund credit in the same transaction; raising one's own offer must not.
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','every outbid books the exact refund credit, same transaction','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id||' seq '||v.seq,',' ORDER BY v.nft_id),300)
+FROM (SELECT o.nft_id, o.seq FROM aa_offer o
+      WHERE o.seq > 1 AND o.bidder_aid <> o.prev_bidder
+        AND NOT EXISTS (SELECT 1 FROM cg_art_auction_refund_credited c
+                        WHERE c.tx_id=o.tx_id AND c.nft_id=o.nft_id
+                          AND c.bidder_aid=o.prev_bidder AND c.amount=o.prev_amount)
+      LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','refund credits trace back to an outbid','ERROR',COUNT(*),
+       LEFT(STRING_AGG('credit id '||v.id,',' ORDER BY v.id),300)
+FROM (SELECT c.id FROM cg_art_auction_refund_credited c
+      WHERE NOT EXISTS (SELECT 1 FROM aa_offer o
+                        WHERE o.tx_id=c.tx_id AND o.nft_id=c.nft_id AND o.seq > 1
+                          AND o.prev_bidder=c.bidder_aid AND o.prev_amount=c.amount
+                          AND o.bidder_aid <> o.prev_bidder)
+      LIMIT 100) v;
+
+-- withdrawRefund pays out the account's whole balance: each withdrawal must
+-- equal everything credited minus everything withdrawn before it, and a
+-- zero-balance withdrawal reverts on chain (NoRefundCredit).
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','withdrawals empty the whole credit balance','ERROR',COUNT(*),
+       LEFT(STRING_AGG('withdrawal id '||v.id,',' ORDER BY v.id),300)
+FROM (SELECT w.id FROM cg_art_auction_refund_withdrawn w
+      WHERE w.amount <= 0 OR w.amount <>
+        (SELECT COALESCE(SUM(c.amount),0) FROM cg_art_auction_refund_credited c
+          WHERE c.contract_aid=w.contract_aid AND c.bidder_aid=w.bidder_aid
+            AND (c.block_num < w.block_num
+                 OR (c.block_num = w.block_num AND COALESCE(c.evtlog_id,0) < COALESCE(w.evtlog_id,0))))
+      - (SELECT COALESCE(SUM(p.amount),0) FROM cg_art_auction_refund_withdrawn p
+          WHERE p.contract_aid=w.contract_aid AND p.bidder_aid=w.bidder_aid
+            AND (p.block_num < w.block_num
+                 OR (p.block_num = w.block_num AND COALESCE(p.evtlog_id,0) < COALESCE(w.evtlog_id,0))))
+      LIMIT 100) v;
+
+-- settle records the standing leader verbatim and only once the close has
+-- passed (settling exactly at endAt is allowed on chain).
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','conclusions record the leading offer, after the close','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id,',' ORDER BY v.nft_id),300)
+FROM (SELECT s.nft_id FROM cg_art_auction_settled s
+      LEFT JOIN (SELECT DISTINCT ON (contract_aid, nft_id)
+                        contract_aid, nft_id, bidder_aid, amount, end_at
+                 FROM cg_art_auction_bid
+                 ORDER BY contract_aid, nft_id, block_num DESC, COALESCE(evtlog_id,0) DESC) l
+        ON l.contract_aid=s.contract_aid AND l.nft_id=s.nft_id
+      WHERE l.nft_id IS NULL OR s.winner_aid <> l.bidder_aid
+         OR s.amount <> l.amount OR s.time_stamp < l.end_at
+      LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','one conclusion per lot','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id,',' ORDER BY v.nft_id),300)
+FROM (SELECT nft_id FROM cg_art_auction_settled
+      GROUP BY contract_aid, nft_id HAVING COUNT(*) > 1 LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','deliveries follow conclusions, winner-exact, once per lot','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id,',' ORDER BY v.nft_id),300)
+FROM (SELECT d.nft_id FROM cg_art_auction_nft_delivered d
+      LEFT JOIN cg_art_auction_settled s
+        ON s.contract_aid=d.contract_aid AND s.nft_id=d.nft_id
+      WHERE s.id IS NULL OR d.winner_aid <> s.winner_aid
+      UNION ALL
+      SELECT nft_id FROM cg_art_auction_nft_delivered
+      GROUP BY contract_aid, nft_id HAVING COUNT(*) > 1
+      LIMIT 100) v;
+
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','proceeds follow conclusions, amount-exact, once per lot','ERROR',COUNT(*),
+       LEFT(STRING_AGG('lot '||v.nft_id,',' ORDER BY v.nft_id),300)
+FROM (SELECT p.nft_id FROM cg_art_auction_proceeds p
+      LEFT JOIN cg_art_auction_settled s
+        ON s.contract_aid=p.contract_aid AND s.nft_id=p.nft_id
+      WHERE s.id IS NULL OR p.amount <> s.amount
+      UNION ALL
+      SELECT nft_id FROM cg_art_auction_proceeds
+      GROUP BY contract_aid, nft_id HAVING COUNT(*) > 1
+      LIMIT 100) v;
+
+-- forwardSurplus reverts on a zero surplus (NoSurplus).
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','surplus sweeps are positive','ERROR',COUNT(*),
+       LEFT(STRING_AGG('sweep id '||v.id,',' ORDER BY v.id),300)
+FROM (SELECT id FROM cg_art_auction_surplus WHERE amount <= 0 LIMIT 100) v;
+
+\endif
 
 -- ===========================================================================
 -- REPORT

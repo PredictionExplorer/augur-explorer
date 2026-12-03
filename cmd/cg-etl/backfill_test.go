@@ -70,7 +70,7 @@ func TestBackfillPrizesWalletStopsOnCancelledContext(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		backfillPrizesWalletAfterCommit(ctx, discardLogger, behind, nil, nil, nil, testImpl, 100)
+		backfillPrizesWalletAfterCommit(ctx, discardLogger, behind, nil, nil, nil, testImpl, 100, 0)
 		close(done)
 	}()
 	select {
@@ -83,7 +83,7 @@ func TestBackfillPrizesWalletStopsOnCancelledContext(t *testing.T) {
 func TestBackfillPrizesWalletSkipsWhenCommitWaitExpires(t *testing.T) {
 	shrinkCommitWait(t)
 	behind := watermarkFunc(func(context.Context) (int64, error) { return 0, nil })
-	backfillPrizesWalletAfterCommit(context.Background(), discardLogger, behind, nil, nil, nil, testImpl, 100)
+	backfillPrizesWalletAfterCommit(context.Background(), discardLogger, behind, nil, nil, nil, testImpl, 100, 0)
 }
 
 func TestBackfillPrizesWalletIgnoresNegativeBlock(t *testing.T) {
@@ -92,5 +92,23 @@ func TestBackfillPrizesWalletIgnoresNegativeBlock(t *testing.T) {
 		t.Fatal("watermark read despite negative block")
 		return 0, nil
 	})
-	backfillPrizesWalletAfterCommit(context.Background(), discardLogger, failing, nil, nil, nil, testImpl, -1)
+	backfillPrizesWalletAfterCommit(context.Background(), discardLogger, failing, nil, nil, nil, testImpl, -1, 0)
+}
+
+func TestBackfillPrizesWalletWaitsForAnnouncingBatchEnd(t *testing.T) {
+	// The announcing batch runs past the announcement block (here to 200):
+	// a watermark stuck at the announcement block must NOT trigger the
+	// backfill — stopping there is the regression that lost every auction
+	// log behind the mid-batch watermark on a full reindex. With a shrunk
+	// stall deadline the wait gives up instead; reaching the backfill call
+	// would panic on the nil handlers.
+	shrinkCommitWait(t)
+	atAnnouncement := watermarkFunc(func(context.Context) (int64, error) { return 100, nil })
+	backfillPrizesWalletAfterCommit(context.Background(), discardLogger, atAnnouncement, nil, nil, nil, testImpl, 100, 200)
+}
+
+func TestBackfillArtAuctionWaitsForAnnouncingBatchEnd(t *testing.T) {
+	shrinkCommitWait(t)
+	atAnnouncement := watermarkFunc(func(context.Context) (int64, error) { return 100, nil })
+	backfillArtAuctionAfterCommit(context.Background(), discardLogger, atAnnouncement, nil, nil, nil, testImpl, 100, 200)
 }

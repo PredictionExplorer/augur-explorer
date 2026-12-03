@@ -100,31 +100,58 @@ func backfillPrizesWalletAfterCommit(
 	process indexer.ProcessFunc,
 	wallet ethcommon.Address,
 	blockNum int64,
+	batchEnd int64,
 ) {
 	if blockNum < 0 {
 		return
 	}
-	deadline := time.Now().Add(implementationCommitWait)
-	var last int64
-	for {
-		var err error
-		last, err = progress.LastBlock(ctx)
-		if err == nil && last >= blockNum {
-			break
-		}
-		if ctx.Err() != nil {
-			return
-		}
-		if time.Now().After(deadline) {
-			logger.Warn("prizes wallet backfill skipped: announcement block not committed in time",
-				"prizes_wallet", wallet.Hex(), "block", blockNum)
-			return
-		}
-		time.Sleep(time.Second)
+	// The announcing batch's FilterLogs call predates the wallet joining the
+	// address set, so the whole batch — not just its prefix up to the
+	// announcement — was fetched blind to the wallet. Waiting only for the
+	// announcement block and backfilling to the watermark of that moment
+	// leaves the batch's tail unwatched and silently drops any wallet events
+	// there (this exact gap lost art-auction logs on a full reindex). Wait
+	// for the batch's end block (batchEnd, read from the engine when the
+	// discovery hook fired) instead.
+	target := max(blockNum, batchEnd)
+	if !waitForWatermark(ctx, progress, target, func(block int64) {
+		logger.Warn("prizes wallet backfill skipped: announcement batch not committed in time",
+			"prizes_wallet", wallet.Hex(), "block", blockNum, "stalled_at", block)
+	}) {
+		return
 	}
-	if _, err := handlers.BackfillPrizesWalletEvents(ctx, engine, process, wallet, uint64(blockNum), uint64(last)); err != nil {
+	if _, err := handlers.BackfillPrizesWalletEvents(ctx, engine, process, wallet, uint64(blockNum), uint64(target)); err != nil {
 		logger.Error("prizes wallet backfill failed; the startup recovery pass will retry",
 			"prizes_wallet", wallet.Hex(), "block", blockNum, "err", err)
+	}
+}
+
+// waitForWatermark blocks until the committed watermark reaches target. The
+// deadline (implementationCommitWait) is a stall detector, not a total
+// budget: it resets whenever the watermark advances, so a long catching-up
+// batch keeps its backfill as long as blocks keep committing. It returns
+// false — after calling onTimeout with the stalled watermark — when the
+// watermark stops moving for a whole deadline, and on context cancellation.
+func waitForWatermark(ctx context.Context, progress blockWatermark, target int64, onTimeout func(block int64)) bool {
+	deadline := time.Now().Add(implementationCommitWait)
+	seen := int64(-1)
+	for {
+		last, err := progress.LastBlock(ctx)
+		if err == nil && last >= target {
+			return true
+		}
+		if err == nil && last > seen {
+			seen = last
+			deadline = time.Now().Add(implementationCommitWait)
+		}
+		if ctx.Err() != nil {
+			return false
+		}
+		if time.Now().After(deadline) {
+			onTimeout(seen)
+			return false
+		}
+		time.Sleep(time.Second)
 	}
 }
 
@@ -142,29 +169,23 @@ func backfillArtAuctionAfterCommit(
 	process indexer.ProcessFunc,
 	auction ethcommon.Address,
 	blockNum int64,
+	batchEnd int64,
 ) {
 	if blockNum < 0 {
 		return
 	}
-	deadline := time.Now().Add(implementationCommitWait)
-	var last int64
-	for {
-		var err error
-		last, err = progress.LastBlock(ctx)
-		if err == nil && last >= blockNum {
-			break
-		}
-		if ctx.Err() != nil {
-			return
-		}
-		if time.Now().After(deadline) {
-			logger.Warn("art auction backfill skipped: announcement block not committed in time",
-				"art_auction", auction.Hex(), "block", blockNum)
-			return
-		}
-		time.Sleep(time.Second)
+	// Cover the announcing batch to its end, exactly like the prizes-wallet
+	// hook above; see the comment there. On a full reindex the first batch
+	// can span 100k blocks, and stopping at the mid-batch watermark dropped
+	// every auction log behind it.
+	target := max(blockNum, batchEnd)
+	if !waitForWatermark(ctx, progress, target, func(block int64) {
+		logger.Warn("art auction backfill skipped: announcement batch not committed in time",
+			"art_auction", auction.Hex(), "block", blockNum, "stalled_at", block)
+	}) {
+		return
 	}
-	if _, err := handlers.BackfillArtAuctionEvents(ctx, engine, process, auction, uint64(blockNum), uint64(last)); err != nil {
+	if _, err := handlers.BackfillArtAuctionEvents(ctx, engine, process, auction, uint64(blockNum), uint64(target)); err != nil {
 		logger.Error("art auction backfill failed; the startup recovery pass will retry",
 			"art_auction", auction.Hex(), "block", blockNum, "err", err)
 	}
@@ -307,7 +328,7 @@ func wireCosmicGame(ctx context.Context, deps etlapp.Deps) (etlapp.Module, error
 		}
 		handlers.SetOnNewPrizesWallet(func(_ context.Context, wallet ethcommon.Address, blockNum int64) {
 			engine.AddContracts(wallet)
-			go backfillPrizesWalletAfterCommit(ctx, logger, progress, handlers, engine, process, wallet, blockNum)
+			go backfillPrizesWalletAfterCommit(ctx, logger, progress, handlers, engine, process, wallet, blockNum, engine.LastFetchedBlock())
 		})
 
 		// Art auctions (V4): a new contract (ArtAuctionConfigured) joins the
@@ -321,7 +342,7 @@ func wireCosmicGame(ctx context.Context, deps etlapp.Deps) (etlapp.Module, error
 		}
 		handlers.SetOnNewArtAuction(func(_ context.Context, auction ethcommon.Address, blockNum int64) {
 			engine.AddContracts(auction)
-			go backfillArtAuctionAfterCommit(ctx, logger, progress, handlers, engine, process, auction, blockNum)
+			go backfillArtAuctionAfterCommit(ctx, logger, progress, handlers, engine, process, auction, blockNum, engine.LastFetchedBlock())
 		})
 		return nil
 	}

@@ -21,6 +21,7 @@ import (
 	"math/big"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ethereum/go-ethereum"
@@ -166,6 +167,10 @@ type Engine struct {
 	// reported by Upgraded); reads take a snapshot per batch.
 	contractsMu sync.RWMutex
 	contracts   []common.Address
+
+	// lastFetchTo is the end block of the most recent successful batch
+	// fetch; see LastFetchedBlock.
+	lastFetchTo atomic.Int64
 	metrics     *Metrics
 	topicName   func(common.Hash) string
 
@@ -214,6 +219,19 @@ func (e *Engine) Contracts() []common.Address {
 	e.contractsMu.RLock()
 	defer e.contractsMu.RUnlock()
 	return slices.Clone(e.contracts)
+}
+
+// LastFetchedBlock reports the end block of the most recent successfully
+// fetched batch (0 before the first fetch). A discovery hook fires while its
+// batch is being processed, so read at that moment this is the announcing
+// batch's last block — the first block the grown FilterLogs set is
+// guaranteed to cover is the one after it. An after-commit backfill for a
+// newly discovered contract must therefore extend to this block, not merely
+// to the watermark of the moment it wakes up: the watermark advances
+// block-by-block through the batch, and stopping at it leaves the rest of
+// the batch unwatched.
+func (e *Engine) LastFetchedBlock() int64 {
+	return e.lastFetchTo.Load()
 }
 
 // AddContracts adds addresses to the FilterLogs address set; the next batch

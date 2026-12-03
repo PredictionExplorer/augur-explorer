@@ -137,6 +137,7 @@ func (e *Engine) Run(ctx context.Context) error {
 		e.log.Info("fetched events",
 			"from_block", fromBlock, "to_block", toBlock,
 			"batch_size", batch.size, "events", len(logs))
+		e.lastFetchTo.Store(int64(toBlock)) // #nosec G115 -- toBlock <= head, guarded against int64 overflow above
 
 		lastCompleted, stage, err := e.processBatch(dbCtx, logs)
 		if lastCompleted > lastProcessed {
