@@ -63,6 +63,21 @@ SELECT
 	(SELECT address_id FROM address a JOIN cg_contracts c ON LOWER(a.addr)=LOWER(c.cosmic_game_addr)) AS game_aid,
 	(SELECT address_id FROM address WHERE addr='0x0000000000000000000000000000000000000000')          AS zero_aid;
 
+-- V4 art-auction lot ranges per round (empty pre-v4). The V4 claim mints a
+-- batch of auction lots alongside the prize NFTs; cg_round_stats counters
+-- are maintained by PRIZE-event triggers, so the lots — minted into the
+-- auction contract's custody, awarded to nobody — stay outside them. The
+-- mint-count recomputation below must set them aside the same way.
+SELECT (to_regclass('cg_art_auction_nfts_minted') IS NOT NULL) AS is_v4 \gset
+\if :is_v4
+CREATE TEMP TABLE aa_minted_shim ON COMMIT DROP AS
+SELECT round_num, first_nft_id, num_nfts FROM cg_art_auction_nfts_minted;
+\else
+CREATE TEMP TABLE aa_minted_shim (
+	round_num BIGINT, first_nft_id BIGINT, num_nfts BIGINT
+) ON COMMIT DROP;
+\endif
+
 -- ===========================================================================
 -- SECTION A: cg_round_stats vs recomputation
 -- ===========================================================================
@@ -84,8 +99,14 @@ FROM (
 	lcst   AS (SELECT round_num, SUM(erc20_amount) cst, COUNT(*) cnt FROM cg_lastcst_prize GROUP BY round_num),
 	claimx AS (SELECT round_num, SUM(cst_amount) cst, COUNT(*) cnt FROM cg_prize_claim GROUP BY round_num),
 	-- NftMinted is the fact table for mint counts; prize-row counting breaks
-	-- under V3 where the main prize mints 3 NFTs per MainPrizeClaimed.
-	mints  AS (SELECT round_num, COUNT(*) cnt FROM cg_mint_event GROUP BY round_num),
+	-- under V3 where the main prize mints 3 NFTs per MainPrizeClaimed. V4
+	-- auction lots are claim mints without prizes: set aside (aa_minted_shim),
+	-- matching the prize-trigger semantics of total_nfts_minted.
+	mints  AS (SELECT m.round_num, COUNT(*) cnt FROM cg_mint_event m
+	           WHERE NOT EXISTS (SELECT 1 FROM aa_minted_shim a
+	                             WHERE a.round_num=m.round_num
+	                               AND m.token_id BETWEEN a.first_nft_id AND a.first_nft_id + a.num_nfts - 1)
+	           GROUP BY m.round_num),
 	dons   AS (SELECT round_num, SUM(amount) total, COUNT(*) cnt FROM
 	           (SELECT round_num, amount FROM cg_eth_donated
 	            UNION ALL SELECT round_num, amount FROM cg_eth_donated_wi) x GROUP BY round_num)
