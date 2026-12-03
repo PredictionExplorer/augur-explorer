@@ -128,6 +128,18 @@ CREATE TEMP TABLE adm_main_prize_num_nfts_shim (
 ) ON COMMIT DROP;
 \endif
 
+-- The V4 claim additionally mints a batch of auction lots (no prize rows,
+-- owned by the auction contract, not a winner); this shim gives the prize
+-- checks the per-round lot ranges to set aside. Empty pre-v4 = no lots.
+\if :is_v4
+CREATE TEMP TABLE aa_minted_shim ON COMMIT DROP AS
+SELECT round_num, first_nft_id, num_nfts FROM cg_art_auction_nfts_minted;
+\else
+CREATE TEMP TABLE aa_minted_shim (
+	round_num BIGINT, first_nft_id BIGINT, num_nfts BIGINT
+) ON COMMIT DROP;
+\endif
+
 -- ---------------------------------------------------------------------------
 -- Per-round effective configuration (deploy defaults + cg_adm_* overrides
 -- effective at the claim block). One row per completed round.
@@ -717,7 +729,14 @@ FROM (
 		UNION ALL SELECT round_num, nft_id, winner_aid, 'chrono' FROM cg_chrono_warrior_prize
 		UNION ALL SELECT round_num, token_id, winner_aid, 'raffle' FROM cg_raffle_nft_prize
 	) p
-	FULL JOIN cg_mint_event m ON m.round_num=p.round_num AND m.token_id=p.token_id
+	FULL JOIN (
+		-- V4 auction lots are claim mints without prize rows; they are
+		-- reconciled separately (owner = the auction contract, SECTION K).
+		SELECT m0.* FROM cg_mint_event m0
+		WHERE NOT EXISTS (SELECT 1 FROM aa_minted_shim a
+		                  WHERE a.round_num=m0.round_num
+		                    AND m0.token_id BETWEEN a.first_nft_id AND a.first_nft_id + a.num_nfts - 1)
+	) m ON m.round_num=p.round_num AND m.token_id=p.token_id
 	WHERE p.token_id IS NULL OR m.token_id IS NULL OR m.owner_aid <> p.winner_aid
 	LIMIT 100
 ) v;
@@ -734,9 +753,12 @@ FROM (
 	SELECT c.round_num FROM cfg c
 	JOIN (SELECT round_num, COUNT(*) cnt, MIN(token_id) mn, MAX(token_id) mx
 	      FROM cg_mint_event GROUP BY round_num) m USING (round_num)
+	-- Under V4 the claim mints the auction lots after the main-prize block,
+	-- so the main block ends that many ids before the round's maximum.
+	LEFT JOIN aa_minted_shim a USING (round_num)
 	WHERE m.mx - m.mn + 1 <> m.cnt
 	   OR (NOT c.is_v3 AND c.main_token_id <> m.mn)
-	   OR (c.is_v3 AND c.main_token_id + c.n_main_nfts - 1 <> m.mx)
+	   OR (c.is_v3 AND c.main_token_id + c.n_main_nfts - 1 <> m.mx - COALESCE(a.num_nfts, 0))
 ) v;
 
 -- D10: cg_prize registry (populated by triggers) matches the fact tables in
@@ -1340,6 +1362,19 @@ SELECT 'K. art auction','every AuctionBatchRegistered has its ArtAuctionNftsMint
 FROM (SELECT b.round_num FROM cg_art_auction_batch b
       LEFT JOIN cg_art_auction_nfts_minted m ON m.round_num=b.round_num AND m.block_num=b.block_num
       WHERE m.id IS NULL LIMIT 100) v;
+
+-- The auction lots D9a sets aside: each one is a claim mint owned by the
+-- announced auction contract (the lots live in its custody until claimed).
+INSERT INTO vr(section,check_name,severity,violations,details)
+SELECT 'K. art auction','auction lots minted into the auction contract''s custody','ERROR',COUNT(*),
+       LEFT(STRING_AGG('token '||v.token_id||' round '||v.round_num,',' ORDER BY v.token_id),300)
+FROM (SELECT a.round_num, a.first_nft_id + g.i AS token_id
+      FROM cg_art_auction_nfts_minted a
+      CROSS JOIN LATERAL generate_series(0, a.num_nfts - 1) g(i)
+      LEFT JOIN cg_mint_event m
+        ON m.round_num=a.round_num AND m.token_id = a.first_nft_id + g.i
+      WHERE m.id IS NULL OR m.owner_aid <> a.art_auction_aid
+      LIMIT 100) v;
 
 INSERT INTO vr(section,check_name,severity,violations,details)
 SELECT 'K. art auction','one batch per round per auction contract','ERROR',COUNT(*),
