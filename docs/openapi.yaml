@@ -1190,6 +1190,32 @@ components:
             EthPaidEth: { type: number, format: double }
             EndAt: { type: integer, format: int64 }
             EndDate: { type: string }
+    CGArtAuctionBidInfo:
+      allOf:
+        - $ref: '#/components/schemas/CGArtAuctionBid'
+        - type: object
+          description: >-
+            One bid in its lot context. Prev/Outbid/Refund/Winner fields are
+            zero-valued where the corresponding event does not exist (opening
+            offer, still leading, own raise, not yet settled).
+          properties:
+            BidPosition: { type: integer, format: int64, description: 1-based position in the lot's bid sequence }
+            TotalBids: { type: integer, format: int64 }
+            IsLeading: { type: boolean, description: latest bid on the lot (holds the escrow) }
+            PrevBidderAddr: { type: string }
+            PrevAmount: { type: string }
+            PrevAmountEth: { type: number, format: double }
+            OutbidByAddr: { type: string }
+            OutbidAmount: { type: string }
+            OutbidAmountEth: { type: number, format: double }
+            OutbidEvtLogId: { type: integer, format: int64 }
+            RefundAmount: { type: string, description: credit booked for this bidder in the outbidding transaction }
+            RefundAmountEth: { type: number, format: double }
+            Settled: { type: boolean }
+            WinnerAddr: { type: string }
+            WinAmount: { type: string }
+            WinAmountEth: { type: number, format: double }
+            IsWinningBid: { type: boolean }
     CGArtAuctionSettled:
       allOf:
         - $ref: '#/components/schemas/CGArtAuctionEventRow'
@@ -6331,6 +6357,32 @@ paths:
                       Bids:
                         type: array
                         items: { $ref: '#/components/schemas/CGArtAuctionBid' }
+  /api/cosmicgame/art_auction/bid/info/{evtlog_id}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: One auction bid with its lot context
+      description: >-
+        The auction counterpart of /api/cosmicgame/bid/info: one bid resolved
+        inside its lot's sequence - position, the offer it raised, the offer
+        that outbid it, the refund credit booked by the outbidding
+        transaction, and the lot's conclusion once settled.
+      parameters:
+        - name: evtlog_id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+          description: Event log id of the AuctionBidPlaced event.
+      responses:
+        '200':
+          description: The bid, or an error envelope when the id is unknown.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      BidInfo: { $ref: '#/components/schemas/CGArtAuctionBidInfo' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /api/cosmicgame/art_auction/bids/by_user/{user_addr}/{offset}/{limit}:

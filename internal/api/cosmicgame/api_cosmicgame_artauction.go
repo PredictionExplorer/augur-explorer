@@ -6,10 +6,12 @@ package cosmicgame
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/PredictionExplorer/augur-explorer/internal/api/common"
 	"github.com/PredictionExplorer/augur-explorer/internal/api/httpx"
+	"github.com/PredictionExplorer/augur-explorer/internal/store"
 )
 
 // artAuctionList answers one offset/limit list endpoint: fetch runs the
@@ -90,6 +92,36 @@ func (a *API) handleArtAuctionBidsByNft(c *httpx.Context) {
 func (a *API) handleArtAuctionBidsByUser(c *httpx.Context) {
 	a.artAuctionListByUser(c, "Bids", func(ctx context.Context, userAid int64, offset, limit int) (any, error) {
 		return a.repo.ArtAuctionBidsByUser(ctx, userAid, offset, limit)
+	})
+}
+
+// handleArtAuctionBidInfo answers one bid with its lot context (position,
+// raised/outbid offers, refund credit, conclusion) — the auction counterpart
+// of /api/cosmicgame/bid/info/{evtlog_id}.
+func (a *API) handleArtAuctionBidInfo(c *httpx.Context) {
+	c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+	if !a.dbInitialized() {
+		common.RespondErrorJSON(c, "Database link wasn't configured")
+		return
+	}
+	pEvtlogID := c.Param("evtlog_id")
+	evtlogID, success := common.ParseIntFromRemoteOrError(c, JSON, &pEvtlogID)
+	if !success {
+		return
+	}
+	info, err := a.repo.ArtAuctionBidInfo(c.Request.Context(), evtlogID)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			common.RespondErrorJSON(c, "record not found")
+			return
+		}
+		a.respondStoreError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, httpx.H{
+		"status":  1,
+		"error":   "",
+		"BidInfo": info,
 	})
 }
 

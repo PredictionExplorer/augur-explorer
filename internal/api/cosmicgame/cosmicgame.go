@@ -397,6 +397,7 @@ func (a *API) RegisterRoutes(r *httpx.Router) {
 	r.GET("/api/cosmicgame/art_auction/batches/list/{offset}/{limit}", a.handleArtAuctionBatches)
 	r.GET("/api/cosmicgame/art_auction/bids/list/{offset}/{limit}", a.handleArtAuctionBids)
 	r.GET("/api/cosmicgame/art_auction/bids/by_nft/{nft_id}", a.handleArtAuctionBidsByNft)
+	r.GET("/api/cosmicgame/art_auction/bid/info/{evtlog_id}", a.handleArtAuctionBidInfo)
 	r.GET("/api/cosmicgame/art_auction/bids/by_user/{user_addr}/{offset}/{limit}", a.handleArtAuctionBidsByUser)
 	r.GET("/api/cosmicgame/art_auction/settlements/list/{offset}/{limit}", a.handleArtAuctionSettlements)
 	r.GET("/api/cosmicgame/art_auction/deliveries/list/{offset}/{limit}", a.handleArtAuctionDeliveries)

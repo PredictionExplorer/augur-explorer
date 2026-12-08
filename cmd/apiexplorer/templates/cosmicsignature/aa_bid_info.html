@@ -1,0 +1,106 @@
+<title>Art Auction Bid #{{num .BidInfo.EvtLogId}}</title>
+<div class="page-header">
+	<h1>Art Auction Bid Information</h1>
+	<div class="subtitle">Event Log ID: {{num .BidInfo.EvtLogId}} — NFT {{num .BidInfo.NftId}}, bid {{num .BidInfo.BidPosition}} of {{num .BidInfo.TotalBids}}</div>
+</div>
+
+<div class="section-card">
+	<div class="section-header">Transaction Details</div>
+	<div class="details-list">
+		<div class="detail-row">
+			<div class="detail-label">Event Log ID</div>
+			<div class="detail-value">{{num .BidInfo.EvtLogId}}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Block Number</div>
+			<div class="detail-value">{{arbiscanTx .BidInfo.TxHash (num .BidInfo.BlockNum)}}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Transaction Hash</div>
+			<div class="detail-value monospace">{{arbiscanTx .BidInfo.TxHash .BidInfo.TxHash}}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">DateTime</div>
+			<div class="detail-value">{{.BidInfo.DateTime}}</div>
+		</div>
+	</div>
+</div>
+
+<div class="section-card">
+	<div class="section-header">Bid Details</div>
+	<div class="details-list">
+		<div class="detail-row">
+			<div class="detail-label">NFT (lot)</div>
+			<div class="detail-value"><a href="/cosmicsignature/art_auction/bids/by_nft/{{num .BidInfo.NftId}}">{{num .BidInfo.NftId}}</a></div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Round Number</div>
+			<div class="detail-value">{{num .BidInfo.RoundNum}}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Bidder Address</div>
+			<div class="detail-value monospace">{{ethAddrLink .BidInfo.BidderAddr}}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Bid Position in Lot</div>
+			<div class="detail-value">{{num .BidInfo.BidPosition}} of {{num .BidInfo.TotalBids}}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Total Bid</div>
+			<div class="detail-value">{{printf "%.6f" .BidInfo.AmountEth}} ETH</div>
+		</div>
+		<div class="detail-row">
+			{{/* A leading bidder raising their own bid pays only the difference. */}}
+			<div class="detail-label">ETH Paid in Transaction</div>
+			<div class="detail-value">{{printf "%.6f" .BidInfo.EthPaidEth}} ETH</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Auction End (after this bid)</div>
+			<div class="detail-value">{{.BidInfo.EndDate}}</div>
+		</div>
+		{{ if .BidInfo.PrevBidderAddr }}
+		<div class="detail-row">
+			<div class="detail-label">Raised Offer Of</div>
+			<div class="detail-value monospace">{{ethAddrLink .BidInfo.PrevBidderAddr}} ({{printf "%.6f" .BidInfo.PrevAmountEth}} ETH)</div>
+		</div>
+		{{ end }}
+	</div>
+</div>
+
+<div class="section-card">
+	<div class="section-header">Outcome</div>
+	<div class="details-list">
+		{{ if .BidInfo.IsLeading }}
+		<div class="detail-row">
+			<div class="detail-label">Status</div>
+			<div class="detail-value">{{ if .BidInfo.IsWinningBid }}Winning bid (auction settled at this offer){{ else if .BidInfo.Settled }}Last bid of a settled auction{{ else }}Leading — holds the escrow{{ end }}</div>
+		</div>
+		{{ else }}
+		<div class="detail-row">
+			<div class="detail-label">Status</div>
+			<div class="detail-value">Outbid</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Outbid By</div>
+			<div class="detail-value monospace">{{ethAddrLink .BidInfo.OutbidByAddr}} ({{printf "%.6f" .BidInfo.OutbidAmountEth}} ETH — <a href="/cosmicsignature/art_auction/bid/info/{{num .BidInfo.OutbidEvtLogId}}">bid info</a>)</div>
+		</div>
+		<div class="detail-row">
+			{{/* No credit appears when the same bidder raised their own offer:
+			     the escrow simply grew by the difference. */}}
+			<div class="detail-label">Refund Credited (same transaction)</div>
+			<div class="detail-value">{{ if .BidInfo.RefundAmount }}{{printf "%.6f" .BidInfo.RefundAmountEth}} ETH{{ else }}— (own raise, escrow carried over){{ end }}</div>
+		</div>
+		{{ end }}
+		{{ if .BidInfo.Settled }}
+		<div class="detail-row">
+			<div class="detail-label">Auction Settled</div>
+			<div class="detail-value monospace">winner {{ethAddrLink .BidInfo.WinnerAddr}} at {{printf "%.6f" .BidInfo.WinAmountEth}} ETH</div>
+		</div>
+		{{ else }}
+		<div class="detail-row">
+			<div class="detail-label">Auction Settled</div>
+			<div class="detail-value">not yet</div>
+		</div>
+		{{ end }}
+	</div>
+</div>

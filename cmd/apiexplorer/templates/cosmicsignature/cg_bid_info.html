@@ -63,11 +63,14 @@
 			<div class="detail-label">Bid Price</div>
 			<div class="detail-value">{{printf "%.6f" .BidInfo.EthPriceEth}} ETH</div>
 		</div>
-		{{ if .BidInfo.PreviousBidderAddr }}
-		{{/* V3.1 mints the whole bid CST reward to the outbid (previous) last bidder. */}}
+		{{ if hasKey .BidInfo "PreviousBidderAddr" }}
+		{{/* V3.1 mints the whole bid CST reward to the outbid (previous) last
+		     bidder. The API omits these keys entirely on bids without a
+		     previous bidder (omitempty), so every access is hasKey-guarded:
+		     the keycheck test renders with missingkey=error. */}}
 		<div class="detail-row">
 			<div class="detail-label">CST Reward (to previous bidder)</div>
-			<div class="detail-value">{{ with .BidInfo.PreviousCstRewardAmountEth }}{{printf "%.4f" .}}{{ else }}0.0000{{ end }} CST</div>
+			<div class="detail-value">{{ if hasKey .BidInfo "PreviousCstRewardAmountEth" }}{{printf "%.4f" .BidInfo.PreviousCstRewardAmountEth}}{{ else }}0.0000{{ end }} CST</div>
 		</div>
 		<div class="detail-row">
 			<div class="detail-label">Previous Bidder (reward recipient)</div>
@@ -77,9 +80,9 @@
 		</div>
 		<div class="detail-row">
 			<div class="detail-label">CST Reward (to this bidder)</div>
-			{{/* The API omits zero amounts (omitempty). V3.1 mints the whole
-			     reward to the previous bidder, so a missing value means 0. */}}
-			<div class="detail-value">{{ with .BidInfo.ThisCstRewardAmountEth }}{{printf "%.4f" .}}{{ else }}0.0000{{ end }} CST</div>
+			{{/* A missing value means 0: V3.1 mints the whole reward to the
+			     previous bidder. */}}
+			<div class="detail-value">{{ if hasKey .BidInfo "ThisCstRewardAmountEth" }}{{printf "%.4f" .BidInfo.ThisCstRewardAmountEth}}{{ else }}0.0000{{ end }} CST</div>
 		</div>
 		{{ else }}
 		<div class="detail-row">
@@ -95,7 +98,7 @@
 			<div class="detail-label">CST Tokens (Bid Price)</div>
 			<div class="detail-value">{{printf "%.4f" .BidInfo.CstPriceEth}} CST</div>
 		</div>
-		{{ if not .BidInfo.PreviousBidderAddr }}
+		{{ if not (hasKey .BidInfo "PreviousBidderAddr") }}
 		{{/* BidPlaced field 7. On V3.1 bids it is the previous-bidder reward shown above. */}}
 		<div class="detail-row">
 			<div class="detail-label">Bid CST Reward</div>

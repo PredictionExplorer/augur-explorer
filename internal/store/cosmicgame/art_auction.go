@@ -210,3 +210,77 @@ func (r *Repo) ArtAuctionSurplus(ctx context.Context, offset, limit int) ([]cgmo
 	query := auctionSurplusSelect + "ORDER BY t.id DESC OFFSET $1 LIMIT $2"
 	return queryList(ctx, r, "art auction surplus", 4, query, scanAuctionSurplus, offset, limit)
 }
+
+// auctionBidInfoSelect resolves one bid inside its lot's sequence. The seq
+// CTE windows over every bid of the same lot (same contract, same NFT) in
+// event order — LAG gives the offer this bid raised, LEAD the offer that
+// outbid it. The refund subquery finds the credit the outbidding transaction
+// booked for this bidder (absent when the leader raised their own offer),
+// and the settled join reports the lot's conclusion once one exists.
+const auctionBidInfoSelect = `WITH seq AS (
+	SELECT t.*,
+		ROW_NUMBER() OVER w AS pos,
+		COUNT(*) OVER (PARTITION BY t.contract_aid, t.nft_id) AS total,
+		LAG(t.bidder_aid) OVER w AS prev_bidder_aid,
+		LAG(t.amount) OVER w AS prev_amount,
+		LEAD(t.bidder_aid) OVER w AS next_bidder_aid,
+		LEAD(t.amount) OVER w AS next_amount,
+		LEAD(t.evtlog_id) OVER w AS next_evtlog_id,
+		LEAD(t.tx_id) OVER w AS next_tx_id
+	FROM cg_art_auction_bid t
+	WHERE (t.contract_aid, t.nft_id) =
+		(SELECT b.contract_aid, b.nft_id FROM cg_art_auction_bid b WHERE b.evtlog_id = $1)
+	WINDOW w AS (PARTITION BY t.contract_aid, t.nft_id
+	             ORDER BY t.block_num, COALESCE(t.evtlog_id,0))
+)
+SELECT t.id,COALESCE(t.evtlog_id,0),t.block_num,t.tx_id,
+	COALESCE((SELECT tx_hash FROM transaction WHERE id=t.tx_id),''),
+	EXTRACT(EPOCH FROM t.time_stamp)::BIGINT,t.time_stamp,
+	t.nft_id, t.round_num, ba.addr,
+	t.amount::TEXT, (t.amount/1e18)::FLOAT8,
+	t.eth_paid::TEXT, (t.eth_paid/1e18)::FLOAT8,
+	EXTRACT(EPOCH FROM t.end_at)::BIGINT, t.end_at,
+	t.pos, t.total, (t.next_bidder_aid IS NULL),
+	COALESCE(pa.addr,''), COALESCE(t.prev_amount::TEXT,''),
+	COALESCE((t.prev_amount/1e18)::FLOAT8,0),
+	COALESCE(na.addr,''), COALESCE(t.next_amount::TEXT,''),
+	COALESCE((t.next_amount/1e18)::FLOAT8,0), COALESCE(t.next_evtlog_id,0),
+	COALESCE(rc.amount::TEXT,''), COALESCE((rc.amount/1e18)::FLOAT8,0),
+	(st.id IS NOT NULL), COALESCE(wa.addr,''),
+	COALESCE(st.amount::TEXT,''), COALESCE((st.amount/1e18)::FLOAT8,0),
+	(st.id IS NOT NULL AND t.next_bidder_aid IS NULL
+	 AND st.winner_aid = t.bidder_aid AND st.amount = t.amount)
+FROM seq t
+JOIN address ba ON t.bidder_aid = ba.address_id
+LEFT JOIN address pa ON t.prev_bidder_aid = pa.address_id
+LEFT JOIN address na ON t.next_bidder_aid = na.address_id
+LEFT JOIN cg_art_auction_refund_credited rc
+	ON rc.tx_id = t.next_tx_id AND rc.nft_id = t.nft_id
+	AND rc.bidder_aid = t.bidder_aid
+LEFT JOIN cg_art_auction_settled st
+	ON st.contract_aid = t.contract_aid AND st.nft_id = t.nft_id
+LEFT JOIN address wa ON st.winner_aid = wa.address_id
+WHERE t.evtlog_id = $1`
+
+// ArtAuctionBidInfo returns one bid with its lot context, or store.ErrNotFound.
+func (r *Repo) ArtAuctionBidInfo(ctx context.Context, evtlogID int64) (cgmodel.ApiAuctionBidInfo, error) {
+	const op = "art auction bid info"
+	var rec cgmodel.ApiAuctionBidInfo
+	err := r.q(ctx).QueryRow(ctx, auctionBidInfoSelect, evtlogID).Scan(
+		&rec.RecordId, &rec.EvtLogId, &rec.BlockNum, &rec.TxId, &rec.TxHash,
+		&rec.TimeStamp, store.TimeText(&rec.DateTime),
+		&rec.NftId, &rec.RoundNum, &rec.BidderAddr,
+		&rec.Amount, &rec.AmountEth, &rec.EthPaid, &rec.EthPaidEth,
+		&rec.EndAt, store.TimeText(&rec.EndDate),
+		&rec.BidPosition, &rec.TotalBids, &rec.IsLeading,
+		&rec.PrevBidderAddr, &rec.PrevAmount, &rec.PrevAmountEth,
+		&rec.OutbidByAddr, &rec.OutbidAmount, &rec.OutbidAmountEth,
+		&rec.OutbidEvtLogId, &rec.RefundAmount, &rec.RefundAmountEth,
+		&rec.Settled, &rec.WinnerAddr, &rec.WinAmount, &rec.WinAmountEth,
+		&rec.IsWinningBid,
+	)
+	if err != nil {
+		return cgmodel.ApiAuctionBidInfo{}, store.WrapError(op, err)
+	}
+	return rec, nil
+}

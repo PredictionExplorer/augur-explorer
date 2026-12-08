@@ -120,3 +120,29 @@ type ApiAuctionSurplus struct {
 	Amount    string
 	AmountEth float64
 }
+
+// ApiAuctionBidInfo is one auction bid in its lot context: position in the
+// lot's bid sequence, the offer it raised, the offer that outbid it (when
+// one exists), the refund credit the outbidding transaction booked for this
+// bidder, and the lot's conclusion once settled. Prev/Outbid/Refund/Winner
+// fields are zero-valued where the corresponding event does not exist.
+type ApiAuctionBidInfo struct {
+	ApiAuctionBid
+	BidPosition     int64 // 1-based within the lot's bid sequence
+	TotalBids       int64 // bids recorded for the lot so far
+	IsLeading       bool  // latest bid on the lot (holds the escrow)
+	PrevBidderAddr  string
+	PrevAmount      string
+	PrevAmountEth   float64
+	OutbidByAddr    string
+	OutbidAmount    string
+	OutbidAmountEth float64
+	OutbidEvtLogId  int64
+	RefundAmount    string // credited to this bidder when outbid (same tx)
+	RefundAmountEth float64
+	Settled         bool
+	WinnerAddr      string
+	WinAmount       string
+	WinAmountEth    float64
+	IsWinningBid    bool // settled with this bid recorded as the conclusion
+}

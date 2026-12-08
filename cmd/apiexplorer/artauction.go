@@ -12,6 +12,7 @@ var artAuctionPages = []page{
 	{"GET /cosmicsignature/art_auction/bids/list", "cosmicsignature/aa_bids.html", "/api/cosmicgame/art_auction/bids/list/0/200"},
 	{"GET /cosmicsignature/art_auction/bids/list/{offset}/{limit}", "cosmicsignature/aa_bids.html", "/api/cosmicgame/art_auction/bids/list/{offset}/{limit}"},
 	{"GET /cosmicsignature/art_auction/bids/by_nft/{nft_id}", "cosmicsignature/aa_bids.html", "/api/cosmicgame/art_auction/bids/by_nft/{nft_id}"},
+	{"GET /cosmicsignature/art_auction/bid/info/{evtlog_id}", "cosmicsignature/aa_bid_info.html", "/api/cosmicgame/art_auction/bid/info/{evtlog_id}"},
 	{"GET /cosmicsignature/art_auction/bids/by_user/{user_addr}", "cosmicsignature/aa_bids.html", "/api/cosmicgame/art_auction/bids/by_user/{user_addr}/0/200"},
 	{"GET /cosmicsignature/art_auction/bids/by_user/{user_addr}/{offset}/{limit}", "cosmicsignature/aa_bids.html", "/api/cosmicgame/art_auction/bids/by_user/{user_addr}/{offset}/{limit}"},
 	{"GET /cosmicsignature/art_auction/settlements/list", "cosmicsignature/aa_settlements.html", "/api/cosmicgame/art_auction/settlements/list/0/200"},
@@ -50,6 +51,9 @@ var artAuctionNav = []navGroup{
 	}},
 	{Title: "Art auction by NFT", Param: "nft_id", Hint: "NFT id", Items: []navItem{
 		{"Bid history", "/cosmicsignature/art_auction/bids/by_nft/{nft_id}"},
+	}},
+	{Title: "Art auction by bid", Param: "evtlog_id", Hint: "Event log id", Items: []navItem{
+		{"Bid info", "/cosmicsignature/art_auction/bid/info/{evtlog_id}"},
 	}},
 	{Title: "Art auction by user", Param: "user_addr", Hint: "0x address", Items: []navItem{
 		{"Bids", "/cosmicsignature/art_auction/bids/by_user/{user_addr}"},
