@@ -66,12 +66,12 @@ func TestDeprecationPolicyMatchesOpenAPI(t *testing.T) {
 	}
 
 	// The split itself is pinned so a future route lands on the right side
-	// deliberately: 183 deprecated v1 operations; 42 exempt (healthz,
+	// deliberately: 183 deprecated v1 operations; 44 exempt (healthz,
 	// readyz, version, the two contract-pinned metadata routes, the three
-	// FAQ proxy operations, the 20 ChaosZero operations and the 14 V4
+	// FAQ proxy operations, the 20 ChaosZero operations and the 16 V4
 	// art-auction operations added after the v1 freeze).
-	if deprecatedCount != 183 || activeCount != 42 {
-		t.Errorf("deprecated/active operations = %d/%d, want 183/42 — update this pin only with a deliberate policy change",
+	if deprecatedCount != 183 || activeCount != 44 {
+		t.Errorf("deprecated/active operations = %d/%d, want 183/44 — update this pin only with a deliberate policy change",
 			deprecatedCount, activeCount)
 	}
 }

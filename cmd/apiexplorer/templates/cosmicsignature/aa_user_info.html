@@ -1,0 +1,57 @@
+<title>Art Auction User {{.UserInfo.UserAddr}}</title>
+<div class="page-header">
+	<h1>Art Auction User Summary</h1>
+	<div class="subtitle">{{.UserInfo.UserAddr}} — {{num .UserInfo.NumBids}} bid(s) on {{num .UserInfo.NumLotsBid}} lot(s)</div>
+</div>
+
+<div class="section-card">
+	<div class="section-header">Activity</div>
+	<div class="details-list">
+		<div class="detail-row">
+			<div class="detail-label">Address</div>
+			<div class="detail-value monospace">{{ethAddrLink .UserInfo.UserAddr}}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Bids Placed</div>
+			<div class="detail-value"><a href="/cosmicsignature/art_auction/bids/by_user/{{.UserInfo.UserAddr}}">{{num .UserInfo.NumBids}}</a> on {{num .UserInfo.NumLotsBid}} distinct lot(s)</div>
+		</div>
+		<div class="detail-row">
+			{{/* Unsettled lots where this address holds the leading offer. */}}
+			<div class="detail-label">Currently Leading</div>
+			<div class="detail-value">{{num .UserInfo.NumLotsLeading}} lot(s)</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Lots Won</div>
+			<div class="detail-value">{{num .UserInfo.NumLotsWon}} ({{printf "%.6f" .UserInfo.WinningsTotalEth}} ETH in settlements)</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">NFTs Collected</div>
+			<div class="detail-value">{{num .UserInfo.NumDelivered}} of {{num .UserInfo.NumLotsWon}} won</div>
+		</div>
+		<div class="detail-row">
+			{{/* msg.value across all bids: a leader raising their own offer
+			     pays only the difference. */}}
+			<div class="detail-label">Total ETH Paid in Bids</div>
+			<div class="detail-value">{{printf "%.6f" .UserInfo.TotalEthPaidEth}} ETH</div>
+		</div>
+	</div>
+</div>
+
+<div class="section-card">
+	<div class="section-header">Refunds</div>
+	<div class="details-list">
+		<div class="detail-row">
+			<div class="detail-label">Credits (outbid)</div>
+			<div class="detail-value"><a href="/cosmicsignature/art_auction/refunds/credited/by_user/{{.UserInfo.UserAddr}}">{{num .UserInfo.NumRefundsCredited}}</a> totaling {{printf "%.6f" .UserInfo.RefundsCreditedTotalEth}} ETH</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Withdrawals</div>
+			<div class="detail-value">{{num .UserInfo.NumRefundsWithdrawn}} totaling {{printf "%.6f" .UserInfo.RefundsWithdrawnTotalEth}} ETH</div>
+		</div>
+		<div class="detail-row">
+			{{/* Credits minus withdrawals: what withdrawRefund pays right now. */}}
+			<div class="detail-label">Withdrawable Balance</div>
+			<div class="detail-value">{{printf "%.6f" .UserInfo.RefundBalanceEth}} ETH</div>
+		</div>
+	</div>
+</div>

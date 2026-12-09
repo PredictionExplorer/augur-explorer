@@ -18,7 +18,7 @@
 		<tr>
 			<td>{{arbiscanTx .TxHash .BlockNum}}</td>
 			<td>{{shortTime .DateTime}}</td>
-			<td class="center"><a href="/cosmicsignature/art_auction/bids/by_nft/{{num .NftId}}">{{num .NftId}}</a></td>
+			<td class="center"><a href="/cosmicsignature/art_auction/lot/info/{{num .NftId}}">{{num .NftId}}</a></td>
 			<td class="monospace">{{ethAddrLink .BidderAddr}}</td>
 			<td class="right">{{printf "%.6f" .AmountEth}} ETH</td>
 			<td class="center">{{if .Withdrawn}}<span class="dim" title="a later RefundWithdrawn by this bidder emptied the balance holding this credit">withdrawn</span>{{else}}<span class="ok" title="still held by the contract, withdrawable by the bidder">held</span>{{end}}</td>

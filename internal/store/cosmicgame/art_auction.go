@@ -284,3 +284,147 @@ func (r *Repo) ArtAuctionBidInfo(ctx context.Context, evtlogID int64) (cgmodel.A
 	}
 	return rec, nil
 }
+
+// auctionLotInfoSelect aggregates one lot's lifecycle. The batch CTE finds
+// the (latest) registered batch covering the NFT id — a lot exists exactly
+// when one does, so an uncovered id yields no rows (ErrNotFound). The other
+// CTEs always produce one row (aggregates over possibly-empty input), and
+// lastbid is the lot's latest bid: its amount is the escrow the contract
+// holds and its end_at the current deadline.
+const auctionLotInfoSelect = `WITH batch AS (
+	SELECT b.* FROM cg_art_auction_batch b
+	WHERE $1 >= b.first_nft_id AND $1 < b.first_nft_id + b.num_nfts
+	ORDER BY b.id DESC LIMIT 1
+), bids AS (
+	SELECT COUNT(*) AS num_bids,
+		COUNT(DISTINCT t.bidder_aid) AS unique_patrons,
+		MIN(t.time_stamp) AS first_bid_at
+	FROM cg_art_auction_bid t JOIN batch b ON t.contract_aid = b.contract_aid
+	WHERE t.nft_id = $1
+), lastbid AS (
+	SELECT t.* FROM cg_art_auction_bid t JOIN batch b ON t.contract_aid = b.contract_aid
+	WHERE t.nft_id = $1
+	ORDER BY t.block_num DESC, COALESCE(t.evtlog_id,0) DESC LIMIT 1
+), refs AS (
+	SELECT COUNT(*) AS num_refunds, SUM(r.amount) AS total
+	FROM cg_art_auction_refund_credited r JOIN batch b ON r.contract_aid = b.contract_aid
+	WHERE r.nft_id = $1
+)
+SELECT $1::BIGINT, b.round_num,
+	b.id, b.first_nft_id, b.num_nfts,
+	EXTRACT(EPOCH FROM b.eligible_at)::BIGINT, b.eligible_at,
+	b.opening_bid::TEXT, (b.opening_bid/1e18)::FLOAT8,
+	bids.num_bids, bids.unique_patrons,
+	COALESCE(EXTRACT(EPOCH FROM bids.first_bid_at)::BIGINT,0), bids.first_bid_at,
+	COALESCE(EXTRACT(EPOCH FROM l.end_at)::BIGINT,0), l.end_at,
+	COALESCE(l.evtlog_id,0), COALESCE(la.addr,''),
+	COALESCE(l.amount::TEXT,''), COALESCE((l.amount/1e18)::FLOAT8,0),
+	refs.num_refunds, COALESCE(refs.total::TEXT,'0'), COALESCE((refs.total/1e18)::FLOAT8,0),
+	(st.id IS NOT NULL),
+	COALESCE(EXTRACT(EPOCH FROM st.time_stamp)::BIGINT,0), st.time_stamp,
+	COALESCE(wa.addr,''), COALESCE(st.amount::TEXT,''), COALESCE((st.amount/1e18)::FLOAT8,0),
+	(d.id IS NOT NULL),
+	COALESCE(EXTRACT(EPOCH FROM d.time_stamp)::BIGINT,0), d.time_stamp,
+	COALESCE(da.addr,''),
+	(p.id IS NOT NULL), COALESCE(p.amount::TEXT,''), COALESCE((p.amount/1e18)::FLOAT8,0)
+FROM batch b
+CROSS JOIN bids
+CROSS JOIN refs
+LEFT JOIN lastbid l ON true
+LEFT JOIN address la ON l.bidder_aid = la.address_id
+LEFT JOIN cg_art_auction_settled st ON st.contract_aid = b.contract_aid AND st.nft_id = $1
+LEFT JOIN address wa ON st.winner_aid = wa.address_id
+LEFT JOIN cg_art_auction_nft_delivered d ON d.contract_aid = b.contract_aid AND d.nft_id = $1
+LEFT JOIN address da ON d.recipient_aid = da.address_id
+LEFT JOIN cg_art_auction_proceeds p ON p.contract_aid = b.contract_aid AND p.nft_id = $1`
+
+// ArtAuctionLotInfo returns one lot's lifecycle summary, or store.ErrNotFound
+// when no registered batch covers the NFT id.
+func (r *Repo) ArtAuctionLotInfo(ctx context.Context, nftID int64) (cgmodel.ApiAuctionLotInfo, error) {
+	const op = "art auction lot info"
+	var rec cgmodel.ApiAuctionLotInfo
+	err := r.q(ctx).QueryRow(ctx, auctionLotInfoSelect, nftID).Scan(
+		&rec.NftId, &rec.RoundNum,
+		&rec.BatchRecordId, &rec.FirstNftId, &rec.NumNfts,
+		&rec.EligibleAt, store.TimeText(&rec.EligibleDate),
+		&rec.OpeningBid, &rec.OpeningBidEth,
+		&rec.NumBids, &rec.UniquePatrons,
+		&rec.FirstBidAt, store.NullTimeText(&rec.FirstBidDate),
+		&rec.EndAt, store.NullTimeText(&rec.EndDate),
+		&rec.LeadingEvtLogId, &rec.LeadingBidderAddr,
+		&rec.LeadingAmount, &rec.LeadingAmountEth,
+		&rec.NumRefunds, &rec.RefundsTotal, &rec.RefundsTotalEth,
+		&rec.Settled,
+		&rec.SettledAt, store.NullTimeText(&rec.SettledDate),
+		&rec.WinnerAddr, &rec.WinAmount, &rec.WinAmountEth,
+		&rec.Delivered,
+		&rec.DeliveredAt, store.NullTimeText(&rec.DeliveredDate),
+		&rec.DeliveredRecipientAddr,
+		&rec.ProceedsForwarded, &rec.ProceedsAmount, &rec.ProceedsAmountEth,
+	)
+	if err != nil {
+		return cgmodel.ApiAuctionLotInfo{}, store.WrapError(op, err)
+	}
+	return rec, nil
+}
+
+// auctionUserInfoSelect summarizes one bidder's auction activity. Every CTE
+// is an aggregate over possibly-empty input, so the query always returns
+// exactly one row — an address with no auction history reads as all zeros.
+// The latest CTE picks each lot's leading bid; the user leads a lot when
+// that bid is theirs and no settlement exists for the lot yet.
+const auctionUserInfoSelect = `WITH bids AS (
+	SELECT COUNT(*) AS num_bids,
+		COUNT(DISTINCT (t.contract_aid, t.nft_id)) AS num_lots,
+		SUM(t.eth_paid) AS eth_paid
+	FROM cg_art_auction_bid t WHERE t.bidder_aid = $1
+), latest AS (
+	SELECT DISTINCT ON (t.contract_aid, t.nft_id)
+		t.contract_aid, t.nft_id, t.bidder_aid
+	FROM cg_art_auction_bid t
+	ORDER BY t.contract_aid, t.nft_id, t.block_num DESC, COALESCE(t.evtlog_id,0) DESC
+), lead_lots AS (
+	SELECT COUNT(*) AS num FROM latest l
+	WHERE l.bidder_aid = $1 AND NOT EXISTS (
+		SELECT 1 FROM cg_art_auction_settled st
+		WHERE st.contract_aid = l.contract_aid AND st.nft_id = l.nft_id)
+), won AS (
+	SELECT COUNT(*) AS num, SUM(st.amount) AS total
+	FROM cg_art_auction_settled st WHERE st.winner_aid = $1
+), delivered AS (
+	SELECT COUNT(*) AS num FROM cg_art_auction_nft_delivered d WHERE d.winner_aid = $1
+), rc AS (
+	SELECT COUNT(*) AS num, SUM(r.amount) AS total
+	FROM cg_art_auction_refund_credited r WHERE r.bidder_aid = $1
+), rw AS (
+	SELECT COUNT(*) AS num, SUM(w.amount) AS total
+	FROM cg_art_auction_refund_withdrawn w WHERE w.bidder_aid = $1
+)
+SELECT bids.num_bids, bids.num_lots, lead_lots.num, won.num, delivered.num,
+	COALESCE(bids.eth_paid::TEXT,'0'), COALESCE((bids.eth_paid/1e18)::FLOAT8,0),
+	COALESCE(won.total::TEXT,'0'), COALESCE((won.total/1e18)::FLOAT8,0),
+	rc.num, COALESCE(rc.total::TEXT,'0'), COALESCE((rc.total/1e18)::FLOAT8,0),
+	rw.num, COALESCE(rw.total::TEXT,'0'), COALESCE((rw.total/1e18)::FLOAT8,0),
+	(COALESCE(rc.total,0) - COALESCE(rw.total,0))::TEXT,
+	((COALESCE(rc.total,0) - COALESCE(rw.total,0))/1e18)::FLOAT8
+FROM bids, lead_lots, won, delivered, rc, rw`
+
+// ArtAuctionUserInfo returns one address's auction activity summary (always
+// one row; an unknown bidder is all zeros).
+func (r *Repo) ArtAuctionUserInfo(ctx context.Context, userAid int64) (cgmodel.ApiAuctionUserInfo, error) {
+	const op = "art auction user info"
+	var rec cgmodel.ApiAuctionUserInfo
+	err := r.q(ctx).QueryRow(ctx, auctionUserInfoSelect, userAid).Scan(
+		&rec.NumBids, &rec.NumLotsBid, &rec.NumLotsLeading,
+		&rec.NumLotsWon, &rec.NumDelivered,
+		&rec.TotalEthPaid, &rec.TotalEthPaidEth,
+		&rec.WinningsTotal, &rec.WinningsTotalEth,
+		&rec.NumRefundsCredited, &rec.RefundsCreditedTotal, &rec.RefundsCreditedTotalEth,
+		&rec.NumRefundsWithdrawn, &rec.RefundsWithdrawnTotal, &rec.RefundsWithdrawnTotalEth,
+		&rec.RefundBalance, &rec.RefundBalanceEth,
+	)
+	if err != nil {
+		return cgmodel.ApiAuctionUserInfo{}, store.WrapError(op, err)
+	}
+	return rec, nil
+}

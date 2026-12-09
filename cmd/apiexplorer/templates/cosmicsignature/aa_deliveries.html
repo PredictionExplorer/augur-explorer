@@ -17,7 +17,7 @@
 		<tr>
 			<td>{{arbiscanTx .TxHash .BlockNum}}</td>
 			<td>{{shortTime .DateTime}}</td>
-			<td class="center"><a href="/cosmicsignature/art_auction/bids/by_nft/{{num .NftId}}">{{num .NftId}}</a></td>
+			<td class="center"><a href="/cosmicsignature/art_auction/lot/info/{{num .NftId}}">{{num .NftId}}</a></td>
 			<td class="monospace">{{ethAddrLink .WinnerAddr}}</td>
 			<td class="monospace">{{ethAddrLink .RecipientAddr}}</td>
 		</tr>

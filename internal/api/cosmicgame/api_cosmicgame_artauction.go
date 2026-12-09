@@ -125,6 +125,67 @@ func (a *API) handleArtAuctionBidInfo(c *httpx.Context) {
 	})
 }
 
+// handleArtAuctionLotInfo answers one lot's lifecycle summary (batch terms,
+// bidding state, refunds, settlement, delivery, proceeds) — the auction
+// counterpart of /api/cosmicgame/round/info/{prize_num}. A lot exists once
+// a registered batch covers its NFT id.
+func (a *API) handleArtAuctionLotInfo(c *httpx.Context) {
+	c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+	if !a.dbInitialized() {
+		common.RespondErrorJSON(c, "Database link wasn't configured")
+		return
+	}
+	pNftID := c.Param("nft_id")
+	nftID, success := common.ParseIntFromRemoteOrError(c, JSON, &pNftID)
+	if !success {
+		return
+	}
+	info, err := a.repo.ArtAuctionLotInfo(c.Request.Context(), nftID)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			common.RespondErrorJSON(c, "record not found")
+			return
+		}
+		a.respondStoreError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, httpx.H{
+		"status":  1,
+		"error":   "",
+		"LotInfo": info,
+	})
+}
+
+// handleArtAuctionUserInfo answers one address's auction activity summary —
+// the auction counterpart of /api/cosmicgame/user/info/{user_addr}. An
+// address the indexer never saw answers all zeros, matching the by-user
+// lists' empty-list convention.
+func (a *API) handleArtAuctionUserInfo(c *httpx.Context) {
+	c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+	if !a.dbInitialized() {
+		common.RespondErrorJSON(c, "Database link wasn't configured")
+		return
+	}
+	userAddr := c.Param("user_addr")
+	// An unindexed wallet answers all zeros: aid 0 matches no rows, and the
+	// summary query always returns exactly one (zero-valued) row.
+	userAid, err := a.store.LookupAddressID(c.Request.Context(), userAddr)
+	if err != nil {
+		userAid = 0
+	}
+	info, err := a.repo.ArtAuctionUserInfo(c.Request.Context(), userAid)
+	if err != nil {
+		a.respondStoreError(c, err)
+		return
+	}
+	info.UserAddr = userAddr
+	c.JSON(http.StatusOK, httpx.H{
+		"status":   1,
+		"error":    "",
+		"UserInfo": info,
+	})
+}
+
 func (a *API) handleArtAuctionSettlements(c *httpx.Context) {
 	a.artAuctionList(c, "Settlements", func(ctx context.Context, offset, limit int) (any, error) {
 		return a.repo.ArtAuctionSettlements(ctx, offset, limit)

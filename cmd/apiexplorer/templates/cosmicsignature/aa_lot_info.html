@@ -1,0 +1,87 @@
+<title>Art Auction Lot #{{num .LotInfo.NftId}}</title>
+<div class="page-header">
+	<h1>Art Auction Lot Information</h1>
+	<div class="subtitle">NFT {{num .LotInfo.NftId}} — round {{num .LotInfo.RoundNum}}, {{num .LotInfo.NumBids}} bid(s)</div>
+</div>
+
+<div class="section-card">
+	<div class="section-header">Lot</div>
+	<div class="details-list">
+		<div class="detail-row">
+			<div class="detail-label">NFT (lot)</div>
+			<div class="detail-value">{{num .LotInfo.NftId}}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Round Number</div>
+			<div class="detail-value">{{num .LotInfo.RoundNum}}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Batch</div>
+			<div class="detail-value"><a href="/cosmicsignature/art_auction/batches/list">#{{num .LotInfo.BatchRecordId}}</a> (NFTs {{num .LotInfo.FirstNftId}}–{{num (addf .LotInfo.FirstNftId .LotInfo.NumNfts -1.0)}})</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Bidding Opens</div>
+			<div class="detail-value">{{.LotInfo.EligibleDate}}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Opening Bid</div>
+			<div class="detail-value">{{printf "%.6f" .LotInfo.OpeningBidEth}} ETH</div>
+		</div>
+	</div>
+</div>
+
+<div class="section-card">
+	<div class="section-header">Bidding</div>
+	<div class="details-list">
+		{{ if .LotInfo.NumBids }}
+		<div class="detail-row">
+			<div class="detail-label">Bids</div>
+			<div class="detail-value"><a href="/cosmicsignature/art_auction/bids/by_nft/{{num .LotInfo.NftId}}">{{num .LotInfo.NumBids}}</a> from {{num .LotInfo.UniquePatrons}} patron(s)</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">First Bid</div>
+			<div class="detail-value">{{.LotInfo.FirstBidDate}}</div>
+		</div>
+		<div class="detail-row">
+			{{/* end_at of the latest bid: the deadline after the latest
+			     anti-sniping extension. */}}
+			<div class="detail-label">Auction End</div>
+			<div class="detail-value">{{.LotInfo.EndDate}}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">Leading Offer</div>
+			<div class="detail-value monospace">{{ethAddrLink .LotInfo.LeadingBidderAddr}} at {{printf "%.6f" .LotInfo.LeadingAmountEth}} ETH — <a href="/cosmicsignature/art_auction/bid/info/{{num .LotInfo.LeadingEvtLogId}}">bid info</a></div>
+		</div>
+		{{ else }}
+		<div class="detail-row">
+			<div class="detail-label">Bids</div>
+			<div class="detail-value">none yet — the lot opens at {{printf "%.6f" .LotInfo.OpeningBidEth}} ETH</div>
+		</div>
+		{{ end }}
+		<div class="detail-row">
+			{{/* Credits booked when a bid on this lot was outbid; a leader
+			     raising their own offer books no credit. */}}
+			<div class="detail-label">Outbid Refunds Credited</div>
+			<div class="detail-value">{{ if .LotInfo.NumRefunds }}{{num .LotInfo.NumRefunds}} totaling {{printf "%.6f" .LotInfo.RefundsTotalEth}} ETH{{ else }}none{{ end }}</div>
+		</div>
+	</div>
+</div>
+
+<div class="section-card">
+	<div class="section-header">Conclusion</div>
+	<div class="details-list">
+		<div class="detail-row">
+			<div class="detail-label">Settled</div>
+			<div class="detail-value monospace">{{ if .LotInfo.Settled }}winner {{ethAddrLink .LotInfo.WinnerAddr}} at {{printf "%.6f" .LotInfo.WinAmountEth}} ETH on {{.LotInfo.SettledDate}}{{ else }}not yet{{ end }}</div>
+		</div>
+		<div class="detail-row">
+			<div class="detail-label">NFT Delivered</div>
+			<div class="detail-value monospace">{{ if .LotInfo.Delivered }}to {{ethAddrLink .LotInfo.DeliveredRecipientAddr}} on {{.LotInfo.DeliveredDate}}{{ else }}not yet{{ end }}</div>
+		</div>
+		<div class="detail-row">
+			{{/* The winning bid sent back into the game via donateEth. */}}
+			<div class="detail-label">Proceeds Forwarded to Game</div>
+			<div class="detail-value">{{ if .LotInfo.ProceedsForwarded }}{{printf "%.6f" .LotInfo.ProceedsAmountEth}} ETH{{ else }}not yet{{ end }}</div>
+		</div>
+	</div>
+</div>

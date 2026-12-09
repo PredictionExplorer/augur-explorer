@@ -33,6 +33,8 @@ var artAuctionPages = []page{
 	{"GET /cosmicsignature/art_auction/configured/list/{offset}/{limit}", "cosmicsignature/aa_configured.html", "/api/cosmicgame/art_auction/configured/list/{offset}/{limit}"},
 	{"GET /cosmicsignature/art_auction/surplus/list", "cosmicsignature/aa_surplus.html", "/api/cosmicgame/art_auction/surplus/list/0/200"},
 	{"GET /cosmicsignature/art_auction/surplus/list/{offset}/{limit}", "cosmicsignature/aa_surplus.html", "/api/cosmicgame/art_auction/surplus/list/{offset}/{limit}"},
+	{"GET /cosmicsignature/art_auction/lot/info/{nft_id}", "cosmicsignature/aa_lot_info.html", "/api/cosmicgame/art_auction/lot/info/{nft_id}"},
+	{"GET /cosmicsignature/art_auction/user/info/{user_addr}", "cosmicsignature/aa_user_info.html", "/api/cosmicgame/art_auction/user/info/{user_addr}"},
 }
 
 // artAuctionNav are the sidebar groups appended to cgNav.
@@ -50,12 +52,14 @@ var artAuctionNav = []navGroup{
 		{"Surplus received", "/cosmicsignature/art_auction/surplus/list"},
 	}},
 	{Title: "Art auction by NFT", Param: "nft_id", Hint: "NFT id", Items: []navItem{
+		{"Lot info", "/cosmicsignature/art_auction/lot/info/{nft_id}"},
 		{"Bid history", "/cosmicsignature/art_auction/bids/by_nft/{nft_id}"},
 	}},
 	{Title: "Art auction by bid", Param: "evtlog_id", Hint: "Event log id", Items: []navItem{
 		{"Bid info", "/cosmicsignature/art_auction/bid/info/{evtlog_id}"},
 	}},
 	{Title: "Art auction by user", Param: "user_addr", Hint: "0x address", Items: []navItem{
+		{"User summary", "/cosmicsignature/art_auction/user/info/{user_addr}"},
 		{"Bids", "/cosmicsignature/art_auction/bids/by_user/{user_addr}"},
 		{"Refund credits", "/cosmicsignature/art_auction/refunds/credited/by_user/{user_addr}"},
 	}},

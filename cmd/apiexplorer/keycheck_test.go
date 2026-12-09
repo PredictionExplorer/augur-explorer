@@ -45,6 +45,7 @@ var keycheckParamsCG = map[string]string{
 	"user_aid":  "1028",
 	"token_id":  "23",
 	"evtlog_id": "25308",
+	"nft_id":    "28", // an auctioned lot (first extra Signature of round 1)
 }
 
 //nolint:gosec // public on-chain addresses used as sample route parameters, not credentials

@@ -1290,6 +1290,74 @@ components:
           properties:
             Amount: { type: string }
             AmountEth: { type: number, format: double }
+    CGArtAuctionLotInfo:
+      type: object
+      description: >-
+        One lot's whole lifecycle. A lot exists once a registered batch
+        covers its NFT id; sections stay zero-valued until the corresponding
+        event arrives (no bids yet, not settled, not delivered, proceeds not
+        forwarded).
+      properties:
+        NftId: { type: integer, format: int64 }
+        RoundNum: { type: integer, format: int64 }
+        BatchRecordId: { type: integer, format: int64 }
+        FirstNftId: { type: integer, format: int64 }
+        NumNfts: { type: integer, format: int64 }
+        EligibleAt: { type: integer, format: int64, description: bidding opens }
+        EligibleDate: { type: string }
+        OpeningBid: { type: string }
+        OpeningBidEth: { type: number, format: double }
+        NumBids: { type: integer, format: int64 }
+        UniquePatrons: { type: integer, format: int64 }
+        FirstBidAt: { type: integer, format: int64 }
+        FirstBidDate: { type: string }
+        EndAt: { type: integer, format: int64, description: deadline after the latest anti-sniping extension }
+        EndDate: { type: string }
+        LeadingEvtLogId: { type: integer, format: int64 }
+        LeadingBidderAddr: { type: string }
+        LeadingAmount: { type: string, description: the escrow the contract holds for the lot }
+        LeadingAmountEth: { type: number, format: double }
+        NumRefunds: { type: integer, format: int64 }
+        RefundsTotal: { type: string }
+        RefundsTotalEth: { type: number, format: double }
+        Settled: { type: boolean }
+        SettledAt: { type: integer, format: int64 }
+        SettledDate: { type: string }
+        WinnerAddr: { type: string }
+        WinAmount: { type: string }
+        WinAmountEth: { type: number, format: double }
+        Delivered: { type: boolean }
+        DeliveredAt: { type: integer, format: int64 }
+        DeliveredDate: { type: string }
+        DeliveredRecipientAddr: { type: string }
+        ProceedsForwarded: { type: boolean }
+        ProceedsAmount: { type: string }
+        ProceedsAmountEth: { type: number, format: double }
+    CGArtAuctionUserInfo:
+      type: object
+      description: >-
+        One address's art-auction activity. RefundBalance is credits minus
+        withdrawals - what withdrawRefund would pay out right now. An
+        address the indexer never saw reads as all zeros.
+      properties:
+        UserAddr: { type: string }
+        NumBids: { type: integer, format: int64 }
+        NumLotsBid: { type: integer, format: int64, description: distinct lots the user offered on }
+        NumLotsLeading: { type: integer, format: int64, description: unsettled lots where the user holds the leading offer }
+        NumLotsWon: { type: integer, format: int64 }
+        NumDelivered: { type: integer, format: int64, description: won NFTs already collected }
+        TotalEthPaid: { type: string, description: ETH actually sent with bids (self-raises pay the difference) }
+        TotalEthPaidEth: { type: number, format: double }
+        WinningsTotal: { type: string, description: settlement amounts of lots won }
+        WinningsTotalEth: { type: number, format: double }
+        NumRefundsCredited: { type: integer, format: int64 }
+        RefundsCreditedTotal: { type: string }
+        RefundsCreditedTotalEth: { type: number, format: double }
+        NumRefundsWithdrawn: { type: integer, format: int64 }
+        RefundsWithdrawnTotal: { type: string }
+        RefundsWithdrawnTotalEth: { type: number, format: double }
+        RefundBalance: { type: string, description: currently withdrawable }
+        RefundBalanceEth: { type: number, format: double }
     CGSystemModeRec:
       type: object
       properties:
@@ -6635,6 +6703,54 @@ paths:
                       Surplus:
                         type: array
                         items: { $ref: '#/components/schemas/CGArtAuctionSurplus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/lot/info/{nft_id}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction lot lifecycle
+      description: >-
+        One lot's whole lifecycle - batch terms, bidding state, refunds,
+        settlement, delivery and forwarded proceeds. The auction counterpart
+        of the game's round info. Answers status 0 "record not found" when no
+        registered batch covers the NFT id.
+      parameters:
+        - $ref: '#/components/parameters/NftIdPath'
+      responses:
+        '200':
+          description: Lot lifecycle summary.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      LotInfo: { $ref: '#/components/schemas/CGArtAuctionLotInfo' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/cosmicgame/art_auction/user/info/{user_addr}:
+    get:
+      tags: [cosmicgame-art-auction]
+      summary: Art auction user activity summary
+      description: >-
+        One address's auction activity - bids, lots led and won, ETH paid,
+        refund credits and withdrawals, and the currently withdrawable
+        refund balance. The auction counterpart of the game's user info; an
+        unindexed wallet answers all zeros.
+      parameters:
+        - $ref: '#/components/parameters/UserAddrPath'
+      responses:
+        '200':
+          description: User auction summary.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      UserInfo: { $ref: '#/components/schemas/CGArtAuctionUserInfo' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /api/cosmicgame/marketing/rewards/global/{offset}/{limit}:

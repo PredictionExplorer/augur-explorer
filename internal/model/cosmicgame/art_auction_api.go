@@ -146,3 +146,84 @@ type ApiAuctionBidInfo struct {
 	WinAmountEth    float64
 	IsWinningBid    bool // settled with this bid recorded as the conclusion
 }
+
+// ApiAuctionLotInfo aggregates one lot's whole lifecycle — the auction
+// counterpart of the game's round info. A lot exists once a registered
+// batch covers its NFT id; every later section is zero-valued until the
+// corresponding event arrives (no bids yet, not settled, not delivered,
+// proceeds not forwarded).
+type ApiAuctionLotInfo struct {
+	NftId    int64
+	RoundNum int64
+
+	// Terms of the batch the lot was registered under.
+	BatchRecordId int64
+	FirstNftId    int64
+	NumNfts       int64
+	EligibleAt    int64 // bidding opens
+	EligibleDate  string
+	OpeningBid    string
+	OpeningBidEth float64
+
+	// Bidding so far.
+	NumBids           int64
+	UniquePatrons     int64
+	FirstBidAt        int64
+	FirstBidDate      string
+	EndAt             int64 // deadline after the latest anti-sniping extension
+	EndDate           string
+	LeadingEvtLogId   int64
+	LeadingBidderAddr string
+	LeadingAmount     string // the escrow the contract holds for the lot
+	LeadingAmountEth  float64
+
+	// Outbid refunds booked against this lot.
+	NumRefunds      int64
+	RefundsTotal    string
+	RefundsTotalEth float64
+
+	// Conclusion.
+	Settled      bool
+	SettledAt    int64
+	SettledDate  string
+	WinnerAddr   string
+	WinAmount    string
+	WinAmountEth float64
+
+	Delivered              bool
+	DeliveredAt            int64
+	DeliveredDate          string
+	DeliveredRecipientAddr string
+
+	ProceedsForwarded bool
+	ProceedsAmount    string
+	ProceedsAmountEth float64
+}
+
+// ApiAuctionUserInfo summarizes one address's art-auction activity — the
+// auction counterpart of the game's user info. RefundBalance is credits
+// minus withdrawals: what withdrawRefund would pay out right now
+// (withdrawals always empty the whole balance).
+type ApiAuctionUserInfo struct {
+	UserAddr string
+
+	NumBids        int64
+	NumLotsBid     int64 // distinct lots the user offered on
+	NumLotsLeading int64 // unsettled lots where the user holds the leading offer
+	NumLotsWon     int64
+	NumDelivered   int64 // won NFTs already collected
+
+	TotalEthPaid     string // ETH actually sent with bids (self-raises pay the difference)
+	TotalEthPaidEth  float64
+	WinningsTotal    string // settlement amounts of lots won
+	WinningsTotalEth float64
+
+	NumRefundsCredited       int64
+	RefundsCreditedTotal     string
+	RefundsCreditedTotalEth  float64
+	NumRefundsWithdrawn      int64
+	RefundsWithdrawnTotal    string
+	RefundsWithdrawnTotalEth float64
+	RefundBalance            string // currently withdrawable
+	RefundBalanceEth         float64
+}
