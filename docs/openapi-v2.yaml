@@ -195,12 +195,16 @@ paths:
   /api/v2/cosmicgame/rounds/current/special-winners:
     get:
       operationId: getCosmicGameCurrentSpecialWinners
-      summary: Get cached live endurance and chrono-warrior standings
+      summary: Get live Last Signer, Last CST Signer, Endurance Champion and Chrono-Warrior standings
       description: |
-        Returns block-coherent special-winner standings from the 30-second
-        cache. Cache refresh combines block-pinned contract reads with a
-        best-effort database lookup for the last CST bid event ID; a missing
-        event omits that optional field. The handler never performs
+        `lastBidder` identifies the Last Signer, who made the most recent
+        Gesture in the Cycle. `lastCstBidder` identifies the Last CST Signer,
+        who made the most recent CST Gesture. These roles can belong to the
+        same address. A later ETH Gesture can change only the Last Signer.
+
+        The 30-second cache combines contract reads at one block with a
+        best-effort database lookup for the most recent CST Gesture event ID.
+        A missing event omits that optional field. The handler never performs
         request-time RPC.
       tags:
         - CosmicGame rounds
@@ -3500,6 +3504,7 @@ components:
           type: string
           pattern: "^[0-9]+$"
         lastBidderAddress:
+          description: Address of the Last Signer in the current Cycle.
           type: string
           pattern: "^0x[0-9a-fA-F]{40}$"
         statistics:
@@ -5284,15 +5289,15 @@ components:
         thisBidderCstRewardAmountWei:
           type: string
           pattern: "^[0-9]+$"
-          description: V3 reward share minted to the bidder placing this bid.
+          description: V3 Participation CST attributed to making this Gesture.
         previousBidderCstRewardAmountWei:
           type: string
           pattern: "^[0-9]+$"
-          description: V3 reward share minted to the outbid previous-last bidder.
+          description: V3 Participation CST credited to the Last Signer immediately before this Gesture.
         previousBidderAddress:
           type: string
           pattern: "^0x[0-9a-fA-F]{40}$"
-          description: V3 recipient of previousBidderCstRewardAmountWei.
+          description: Address of the preceding Last Signer. Can match the address making this Gesture.
         mechanicsVersion:
           type: integer
           format: int64
@@ -6060,6 +6065,7 @@ components:
           type: string
           pattern: "^[0-9]+$"
         lastCstBidderPrizesWei:
+          description: CST allocated to the Last CST Signer, in base units.
           type: string
           pattern: "^[0-9]+$"
         marketingRewardsWei:

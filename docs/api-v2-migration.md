@@ -15,7 +15,7 @@ met (`V1_SUNSET_AT`).
 Replace `GET /api/cosmicgame/statistics/dashboard` with the following
 resource composition:
 
-- Current round identity, pools, countdown, last bidder and round statistics:
+- Current round identity, pools, countdown, Last Signer and round statistics:
   `GET /api/v2/cosmicgame/rounds/current`.
 - Global totals and staking summaries:
   `GET /api/v2/cosmicgame/statistics`.
@@ -37,8 +37,20 @@ resource composition:
   `GET /api/v2/cosmicgame/contracts/balances`.
 - Next ETH/CST prices, next CST reward and normalized auction progress:
   `GET /api/v2/cosmicgame/rounds/current/bid-prices`.
-- Endurance-champion, chrono-warrior and last-bidder standings:
+- Last Signer, Last CST Signer, Endurance Champion and Chrono-Warrior standings:
   `GET /api/v2/cosmicgame/rounds/current/special-winners`.
+
+Cosmic Signature uses **Gesture** for the action. The two signer roles map to
+the following fields, which retain their original names for compatibility.
+
+| Role | Gesture in this Cycle | v1 fields | v2 fields |
+|---|---|---|---|
+| Last Signer | Most recent Gesture by any method | `LastBidderAddr` (dashboard), `LastBidderAddress` (standings) | `lastBidderAddress` (current round), `lastBidder.address` (standings) |
+| Last CST Signer | Most recent Gesture made using CST | `LastCstBidderAddress` (standings) | `lastCstBidder.address` (standings) |
+
+Only the Last Signer can finalize during the exclusive window. After that,
+anyone can finalize. Use the completed round’s `mainPrize.winnerAddress` for
+the Signature Allocation recipient.
 
 ## CosmicGame user profile
 
@@ -258,7 +270,7 @@ Bounded summaries:
   signed `netWei`, all computed in one query so every field reflects the
   same database snapshot (v1 issued eight sequential queries and returned
   floats). **Deliberate correction:** v1's earnings breakdown omitted the
-  endurance-champion and last-CST-bidder CST prizes; v2 adds
+  CST allocations for the Endurance Champion and Last CST Signer. V2 adds
   `enduranceChampionPrizesWei` and `lastCstBidderPrizesWei` and includes
   them in `totalWei`.
 - `user/notif_red_box/{user_addr}` becomes `GET …/pending-winnings`:
@@ -336,8 +348,8 @@ Cosmic Token (ERC-20) views:
   `netWei`, transfer counters and the top-10 holders with deterministic
   decimal-string `shareOfSupply`. **Deliberate corrections:** v1 issued
   eight sequential queries (torn reads), returned float mirrors and
-  omitted the endurance-champion and last-CST-bidder CST prize sources;
-  v2 adds both and proves the sources sum to `earned.totalWei`.
+  omitted the Endurance Champion and Last CST Signer CST allocations.
+  V2 adds both and proves the sources sum to `earned.totalWei`.
   V1's live token name/symbol/decimals reads are retired with the
   request-time RPC (decision D11): they are immutable public chain data
   clients read once from the chain; the token address is
@@ -487,9 +499,13 @@ seconds.
 V3 main-prize responses retain `nftTokenId` as the first token for existing
 clients and additionally expose `numCosmicSignatureNfts` plus
 `nftTokenIds`. Completed-round statistics expose the two final champion
-durations when the event-less on-chain snapshot is available. V3 bid rows
-add the current/previous bidder CST reward shares and previous recipient;
-legacy V1/V2 rows keep their existing shape.
+durations when the event-less on-chain snapshot is available.
+
+V3 rows distinguish the participant making the Gesture from the Last Signer
+immediately before it. Where present, `previousBidderAddress` identifies that
+Last Signer and `previousBidderCstRewardAmountWei` reports their share of
+Participation CST. The same address can make consecutive Gestures.
+Legacy V1/V2 rows keep their existing shape.
 
 The dashboard's charity balance moves to `/contracts/balances`. The v1
 floating-point CosmicGame balance is replaced by exact

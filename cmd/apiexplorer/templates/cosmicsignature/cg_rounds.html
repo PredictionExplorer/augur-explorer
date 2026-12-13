@@ -57,7 +57,7 @@
 						</tr>
 						{{- if gt .LastCstBidder.CstAmountEth 0.0}}
 						<tr>
-							<td>last CST</td>
+							<td>Last CST Signer</td>
 							<td><span class="empty">—</span></td>
 							<td>{{printf "%.4f" .LastCstBidder.CstAmountEth}}</td>
 						</tr>
@@ -81,7 +81,7 @@
 				{{/* Total CS NFTs minted for the round: main prize (NumCSNfts is
 				     omitted from pre-V3 rounds, implicit 1) + raffle and RWalk
 				     staking winners (TotalRaffleNFTs) + one each for the endurance
-				     champion, chrono warrior and last CST bidder when present. */}}
+				     champion, chrono warrior and Last CST Signer when present. */}}
 				{{- $nfts := addf (or (index .MainPrize "NumCSNfts") 1.0) .RoundStats.TotalRaffleNFTs}}
 				{{- if .EnduranceChampion.WinnerAddr}}{{$nfts = addf $nfts 1.0}}{{end}}
 				{{- if .ChronoWarrior.WinnerAddr}}{{$nfts = addf $nfts 1.0}}{{end}}

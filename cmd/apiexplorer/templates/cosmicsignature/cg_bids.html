@@ -42,7 +42,7 @@
 		<th class="num">bid CST reward</th>
 		<th class="num" title="V2: Dutch auction duration (s) / V3.1: price decline (CST/min)">CST auction</th>
 		<th class="num">CST burned</th>
-		<th class="num" title="change of CST total supply caused by this bid: reward minted to the previous bidder minus CST price burned">CST Δsupply</th>
+		<th class="num" title="Change in CST supply from this Gesture. Participation CST credited minus CST spent.">CST Δsupply</th>
 		<th>rwalk</th>
 		<th>message</th>
 		<th></th>
@@ -58,9 +58,9 @@
 		<td>{{bidTypeBadge .BidType}}</td>
 		<td>{{ethAddrLink .BidderAddr}}</td>
 		<td class="num">{{if gt .EthPriceEth 0.0}}{{printf "%.6f" .EthPriceEth}}{{else}}<span class="empty">—</span>{{end}}</td>
-		{{/* V3 mints the whole bid CST reward to the previous (outbid) bidder;
-		     the per-version fields are omitted from pre-V3 rows. */}}
-		<td class="num">{{ with index . "PreviousCstRewardAmountEth" }}{{printf "%.4f" .}} <span class="dim" title="V3: minted to the previous (outbid) bidder">→prev</span>{{ else }}{{if gt .CSTRewardEth 0.0}}{{printf "%.4f" .CSTRewardEth}}{{else}}<span class="empty">—</span>{{end}}{{ end }}</td>
+		{{/* V3 credits all Participation CST to the preceding Last Signer.
+		     The per-version fields are omitted from pre-V3 rows. */}}
+		<td class="num">{{ with index . "PreviousCstRewardAmountEth" }}{{printf "%.4f" .}} <span class="dim" title="V3 credits the participant who was Last Signer just before this Gesture">→prev</span>{{ else }}{{if gt .CSTRewardEth 0.0}}{{printf "%.4f" .CSTRewardEth}}{{else}}<span class="empty">—</span>{{end}}{{ end }}</td>
 		<td class="num">{{ if gt .BidCstRewardAmountEth 0.0 }}{{printf "%.4f" .BidCstRewardAmountEth}}{{else}}<span class="empty">—</span>{{end}}</td>
 		<td class="num">{{auctionParam .CstDutchAuctionDuration .CstDutchAuctionDurationInt}}</td>
 		<td class="num">{{if gt .CstPriceEth 0.0}}{{printf "%.4f" .CstPriceEth}}{{else}}<span class="empty">—</span>{{end}}</td>

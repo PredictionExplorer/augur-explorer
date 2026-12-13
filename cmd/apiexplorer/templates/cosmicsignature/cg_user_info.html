@@ -354,9 +354,9 @@
 				<td>{{arbiscanTx .Tx.TxHash .Tx.BlockNum}}</td>
 				<td><a href="/cosmicsignature/bid/info/{{.Tx.EvtLogId}}">{{.Tx.DateTime}}</a></td>
 				<td class="right">{{printf "%.6f" .EthPriceEth}}</td>
-				{{/* V3 mints the whole bid CST reward to the previous (outbid) bidder;
-				     the per-version fields are omitted from pre-V3 rows. */}}
-				<td class="right">{{ with index . "PreviousCstRewardAmountEth" }}{{printf "%.4f" .}} <span title="V3: minted to the previous (outbid) bidder">&rarr;prev</span>{{ else }}{{printf "%.4f" .CSTRewardEth}}{{ end }}</td>
+				{{/* V3 credits all Participation CST to the preceding Last Signer.
+				     The per-version fields are omitted from pre-V3 rows. */}}
+				<td class="right">{{ with index . "PreviousCstRewardAmountEth" }}{{printf "%.4f" .}} <span title="V3 credits the participant who was Last Signer just before this Gesture">&rarr;prev</span>{{ else }}{{printf "%.4f" .CSTRewardEth}}{{ end }}</td>
 				<td class="right">{{ if gt .BidCstRewardAmountEth 0.0 }}{{printf "%.4f" .BidCstRewardAmountEth}}{{else}}—{{end}}</td>
 				<td class="right">{{auctionParam .CstDutchAuctionDuration .CstDutchAuctionDurationInt}}</td>
 				<td class="center">{{ .RWalkNFTId }}</td>

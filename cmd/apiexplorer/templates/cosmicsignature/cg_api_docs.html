@@ -154,7 +154,7 @@
 			<div class="toc-title">Categories</div>
 			<div class="toc-grid">
 				<div class="toc-item">→ <a href="#system">System & Dashboard</a></div>
-				<div class="toc-item">→ <a href="#bids">Bids</a></div>
+				<div class="toc-item">→ <a href="#bids">Gestures</a></div>
 				<div class="toc-item">→ <a href="#rounds">Rounds & Prizes</a></div>
 				<div class="toc-item">→ <a href="#tokens">Cosmic Signature Tokens (NFT)</a></div>
 				<div class="toc-item">→ <a href="#cosmictoken">CosmicToken (ERC20)</a></div>
@@ -184,7 +184,7 @@
 				</tr>
 				<tr>
 					<td><span class="method-get">GET</span><span class="api-endpoint">/statistics/dashboard</span></td>
-					<td class="api-description">Get main dashboard statistics. When <code>ContractMechanicsVersion</code> is 3 the payload also includes <code>V3Config</code> (<code>CstBidPriceDeclineMultiplier</code>, late-bid window/premium, <code>MainPrizeNumCosmicSignatureNfts</code>, derived CST auction floor and CST reward per prize-time increment).</td>
+					<td class="api-description">Get dashboard statistics, including the Last Signer’s address in <code>LastBidderAddr</code>. When <code>ContractMechanicsVersion</code> is 3 the payload also includes <code>V3Config</code> (<code>CstBidPriceDeclineMultiplier</code>, late-bid window/premium, <code>MainPrizeNumCosmicSignatureNfts</code>, derived CST auction floor and CST reward per prize-time increment).</td>
 					<td class="api-example"><a href="/api/cosmicgame/statistics/dashboard">/api/cosmicgame/statistics/dashboard</a></td>
 				</tr>
 				<tr>
@@ -220,7 +220,8 @@
 
 		<!-- Bids -->
 		<div class="section-card" id="bids">
-			<div class="section-header">Bids</div>
+			<div class="section-header">Gestures</div>
+			<p>The Last Signer made the most recent Gesture in this Cycle. The Last CST Signer made the most recent Gesture using CST. The API keeps its original <code>bid</code> paths and field names.</p>
 			<table class="api-table">
 				<tr>
 					<th style="width: 45%;">Endpoint</th>
@@ -229,47 +230,53 @@
 				</tr>
 				<tr>
 					<td><span class="method-get">GET</span><span class="api-endpoint">/bid/list/all/{offset}/{limit}</span></td>
-					<td class="api-description">List all bids</td>
+					<td class="api-description">List all Gestures</td>
 					<td class="api-example"><a href="/api/cosmicgame/bid/list/all/0/100">.../bid/list/all/0/100</a></td>
 				</tr>
 				<tr>
 					<td><span class="method-get">GET</span><span class="api-endpoint">/bid/info/{evtlog_id}</span></td>
-					<td class="api-description">Get bid details. V3.1 mints the whole bid CST reward to the previous (outbid) last bidder: <code>PreviousBidderCstRewardAmount</code>/<code>PreviousCstRewardAmountEth</code> (the outbid bidder) and <code>ThisBidderCstRewardAmount</code>/<code>ThisCstRewardAmountEth</code> (the bidder placing this bid; 0 on V3.1 after the first bid of a round). V1/V2 put the complete reward in this-bidder fields. <code>BidCstRewardAmount</code>/<code>BidCstRewardAmountEth</code> is BidPlaced field 7 (previous-bidder reward on V3.1). <code>CstDutchAuctionDuration</code>/<code>CstDutchAuctionDurationInt</code> is V2 auction duration in seconds, or V3.1 <code>cstBidPriceDeclineMultiplier</code> in wei/s (same JSON keys; -1 for V1).</td>
+					<td class="api-description">
+						Get Gesture details. In V3.1 each new Gesture credits all Participation CST to the person who was the Last Signer immediately before it. The first Gesture and finalization credit no Participation CST.
+						When present, <code>PreviousBidderAddr</code> identifies that signer. <code>PreviousBidderCstRewardAmount</code>/<code>PreviousCstRewardAmountEth</code> report their share.
+						<code>ThisBidderCstRewardAmount</code>/<code>ThisCstRewardAmountEth</code> report the sender’s share for making this Gesture (zero in V3.1, the full amount in V1/V2).
+						<code>BidCstRewardAmount</code>/<code>BidCstRewardAmountEth</code> represent <code>BidPlaced</code> field 7, the preceding Last Signer’s share in V3.1.
+						<code>CstDutchAuctionDuration</code>/<code>CstDutchAuctionDurationInt</code> report the V2 duration in seconds or the V3.1 <code>cstBidPriceDeclineMultiplier</code> in wei/s (-1 for V1).
+					</td>
 					<td class="api-example"><a href="/api/cosmicgame/bid/info/1000">.../bid/info/1000</a></td>
 				</tr>
 				<tr>
 					<td><span class="method-get">GET</span><span class="api-endpoint">/bid/info_by_pos/{round}/{position}</span></td>
-					<td class="api-description">Get bid details by round and position (same fields as /bid/info)</td>
+					<td class="api-description">Get Gesture details by Cycle and position (same fields as /bid/info)</td>
 					<td class="api-example"><a href="/api/cosmicgame/bid/info_by_pos/0/1">.../bid/info_by_pos/0/1</a></td>
 				</tr>
 				<tr>
 					<td><span class="method-get">GET</span><span class="api-endpoint">/bid/with_message/by_round/{round}</span></td>
-					<td class="api-description">Bids with non-empty messages; returns full <code>Bids</code> array plus legacy <code>messages</code></td>
+					<td class="api-description">Gestures with non-empty messages. Returns the full <code>Bids</code> array plus legacy <code>messages</code></td>
 					<td class="api-example"><a href="/api/cosmicgame/bid/with_message/by_round/0">.../bid/with_message/by_round/0</a></td>
 				</tr>
 				<tr>
 					<td><span class="method-get">GET</span><span class="api-endpoint">/bid/list/by_round/{round}/{sort}/{offset}/{limit}</span></td>
-					<td class="api-description">Bids for specific round (sort: 0=asc, 1=desc)</td>
+					<td class="api-description">Gestures for a specific Cycle (sort: 0=asc, 1=desc)</td>
 					<td class="api-example"><a href="/api/cosmicgame/bid/list/by_round/0/1/0/100">.../by_round/0/1/0/100</a></td>
 				</tr>
 				<tr>
 					<td><span class="method-get">GET</span><span class="api-endpoint">/bid/used_randomwalk_nfts</span></td>
-					<td class="api-description">RandomWalk NFTs used in bids (legacy alias: <code>/bid/used_rwalk_nfts</code>)</td>
+					<td class="api-description">Random Walk NFTs used in Gestures (legacy alias: <code>/bid/used_rwalk_nfts</code>)</td>
 					<td class="api-example"><a href="/api/cosmicgame/bid/used_randomwalk_nfts">.../bid/used_randomwalk_nfts</a></td>
 				</tr>
 				<tr>
 					<td><span class="method-get">GET</span><span class="api-endpoint">/bid/cst_price</span></td>
-					<td class="api-description">Current CST bid price. <code>AuctionDuration</code> is V2 Dutch-auction seconds, or the V3.1 derived duration (beginning price / <code>cstBidPriceDeclineMultiplier</code>).</td>
+					<td class="api-description">Current CST Gesture Cost. <code>AuctionDuration</code> is V2 Dutch-auction seconds, or the V3.1 derived duration (beginning price / <code>cstBidPriceDeclineMultiplier</code>).</td>
 					<td class="api-example"><a href="/api/cosmicgame/bid/cst_price">.../bid/cst_price</a></td>
 				</tr>
 				<tr>
 					<td><span class="method-get">GET</span><span class="api-endpoint">/bid/eth_price</span></td>
-					<td class="api-description">Current ETH bid price</td>
+					<td class="api-description">Current ETH Gesture Cost</td>
 					<td class="api-example"><a href="/api/cosmicgame/bid/eth_price">.../bid/eth_price</a></td>
 				</tr>
 				<tr>
 					<td><span class="method-get">GET</span><span class="api-endpoint">/bid/current_special_winners</span></td>
-					<td class="api-description">Current endurance champion, chrono warrior, last bidder, and last CST bidder</td>
+					<td class="api-description">Live standings for the Last Signer (<code>LastBidderAddress</code>), Last CST Signer (<code>LastCstBidderAddress</code>), Endurance Champion and Chrono-Warrior</td>
 					<td class="api-example"><a href="/api/cosmicgame/bid/current_special_winners">.../current_special_winners</a></td>
 				</tr>
 				<tr>
@@ -1118,7 +1125,7 @@
 					<pre style="background: #000; padding: 1em; border-radius: 4px; overflow-x: auto; color: #4CAF50; margin: 0;">GET /api/cosmicgame/rounds/info/0</pre>
 				</div>
 				<div class="sub-card">
-					<div class="sub-header">Get Recent Bids</div>
+					<div class="sub-header">Get Recent Gestures</div>
 					<pre style="background: #000; padding: 1em; border-radius: 4px; overflow-x: auto; color: #4CAF50; margin: 0;">GET /api/cosmicgame/bid/list/all/0/50</pre>
 				</div>
 				<div class="sub-card">

@@ -17,12 +17,10 @@ info:
 
     JSON API served by cmd/apiserver (net/http) for two related on-chain projects:
 
-    * **CosmicGame / Cosmic Signature** - a bidding game on Arbitrum. Endpoints under
-      `/api/cosmicgame/*` expose bids, rounds, prizes (main prize, raffle ETH,
-      Chrono Warrior, Endurance Champion), CST (Cosmic Signature NFT) and
-      CosmicToken (ERC-20) data, ETH / ERC-20 / NFT donations, staking
-      (CST and RandomWalk wallets), marketing rewards, admin events and
-      aggregate statistics.
+    * **CosmicGame / Cosmic Signature** - an on-chain art protocol on Arbitrum.
+      Endpoints under `/api/cosmicgame/*` expose Gestures, Cycles, allocations,
+      NFT and CST data, contributions, anchoring, admin events and statistics.
+      Legacy API names use `bid` for a Gesture and `round` for a Cycle.
     * **RandomWalk NFT** - an NFT collection with an on-chain marketplace.
       Endpoints under `/api/randomwalk/*` expose token mints, trading history,
       offers, per-token and market statistics, and the beauty-contest (Elo)
@@ -350,6 +348,7 @@ components:
         CstAmountEth: { type: number, format: double }
     CGLastCSTBidderPrize:
       type: object
+      description: NFT and CST allocated to the Last CST Signer.
       properties:
         WinnerAddr: { type: string }
         NftTokenId: { type: integer, format: int64 }
@@ -403,7 +402,7 @@ components:
         RecordType:
           type: integer
           format: int64
-          description: 0 ETH raffle, 1 CS NFT raffle, 2 donated NFT, 3 main prize, 4 staking deposit, 5 CST mint (RandomWalk staker), 6 CST mint (CST staker), 7 endurance NFT, 8 last-CST-bid NFT, 9 endurance ERC-20, 10 last-CST-bid ERC-20, 11 donated ERC-20, 12 Chrono Warrior, 16 donated NFT (timeout), 17 donated ERC-20 (timeout), 18 raffle ETH (timeout).
+          description: 0 ETH raffle, 1 CS NFT raffle, 2 donated NFT, 3 main prize, 4 staking deposit, 5 CST mint (RandomWalk staker), 6 CST mint (CST staker), 7 endurance NFT, 8 Last CST Signer NFT, 9 endurance ERC-20, 10 Last CST Signer ERC-20, 11 donated ERC-20, 12 Chrono Warrior, 16 donated NFT (timeout), 17 donated ERC-20 (timeout), 18 raffle ETH (timeout).
         RoundNum: { type: integer, format: int64 }
         Amount: { type: string }
         AmountEth: { type: number, format: double }
@@ -953,7 +952,7 @@ components:
         RecordType:
           type: integer
           format: int64
-          description: 0 undefined, 1 raffle NFT, 2 staking RandomWalk, 3 main prize, 4 endurance champion, 5 last CST bidder.
+          description: 0 undefined, 1 raffle NFT, 2 staking RandomWalk, 3 Signature Allocation, 4 Endurance Champion, 5 Last CST Signer.
         TokenName: { type: string }
         Staked: { type: boolean }
         StakedOwnerAid: { type: integer, format: int64 }
@@ -2592,7 +2591,7 @@ paths:
                       TotalPrizesPaidAmountEth: { type: number, format: double }
                       TotalEthDonatedAmount: { type: string }
                       TotalEthDonatedAmountEth: { type: number, format: double }
-                      LastBidderAddr: { type: string }
+                      LastBidderAddr: { type: string, description: Address of the Last Signer in the current Cycle. }
                       NumVoluntaryDonations: { type: integer, format: int64 }
                       SumVoluntaryDonationsEth: { type: number, format: double }
                       NumRwalkTokensUsed: { type: integer, format: int64 }
@@ -4081,8 +4080,13 @@ paths:
     get:
       deprecated: true
       tags: [cosmicgame-bids]
-      summary: Live special-winner state (endurance champion, Chrono Warrior, last bidders)
-      description: All values are read from the contract at one block. LastCstBidderLastBidTime and LastCstBidEventLogId are present only when a last CST bidder exists.
+      summary: Live standings for the Last Signer, Last CST Signer, Endurance Champion and Chrono-Warrior
+      description: |
+        Contract reads use one block. `LastBidderAddress` identifies the Last Signer,
+        who made the most recent Gesture in the Cycle. `LastCstBidderAddress`
+        identifies the Last CST Signer, who made the most recent CST Gesture.
+        `LastCstBidderLastBidTime` and `LastCstBidEventLogId` are present only
+        when a Last CST Signer exists. The event ID depends on index availability.
       responses:
         '200':
           description: Current special-winner candidates.

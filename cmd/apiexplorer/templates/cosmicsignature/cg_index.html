@@ -14,7 +14,7 @@
 	{{with .UntilPrize}}
 	<span class="n"><span class="k">until prize</span><span class="v" title="{{unixDate (addf (nowTs) .)}}">{{durationStr .}}</span></span>
 	{{else}}<span class="n"><span class="k">until prize</span><span class="v dim">n/a</span></span>{{end}}
-	<span class="n"><span class="k">last bidder</span><span class="v">{{ethAddrLink .LastBidderAddr}}</span></span>
+	<span class="n"><span class="k">Last Signer</span><span class="v">{{ethAddrLink .LastBidderAddr}}</span></span>
 	<span class="n"><span class="k">mechanics</span><span class="v">{{mechanicsVersion .ContractMechanicsVersion}}</span></span>
 	<span class="n"><span class="k">cg_prize rows</span><span class="v">{{.CgPrizeRowCount}}</span></span>
 </div>

@@ -76,6 +76,12 @@ Core tables for storing raw blockchain data.
 
 Game event and statistics tables. Most tables reference `evt_log(id)` for traceability.
 
+Cosmic Signature calls a recorded action a **Gesture**. The **Last Signer**
+made the most recent Gesture in a Cycle. The **Last CST Signer** made the
+most recent Gesture using CST in that Cycle. A later ETH Gesture can change
+the Last Signer while the Last CST Signer stays the same. Database identifiers,
+event names and API fields retain their original spelling.
+
 #### Prize Tables
 
 | Table | Purpose | Key Fields |
@@ -85,7 +91,7 @@ Game event and statistics tables. Most tables reference `evt_log(id)` for tracea
 | `cg_raffle_nft_prize` | Raffle NFT prizes | `round_num`, `winner_aid`, `token_id`, `winner_idx` |
 | `cg_raffle_eth_prize` | Raffle ETH prizes | `round_num`, `winner_aid`, `amount` |
 | `cg_endurance_prize` | Endurance champion prizes | `round_num`, `erc721_token_id`, `erc20_amount` |
-| `cg_lastcst_prize` | Last CST bidder prizes | `round_num`, `erc721_token_id`, `erc20_amount` |
+| `cg_lastcst_prize` | Last CST Signer allocations | `round_num`, `erc721_token_id`, `erc20_amount` |
 | `cg_chrono_warrior_prize` | Chrono warrior prizes | `round_num`, `eth_amount`, `cst_amount`, `nft_id` |
 
 #### Bidding Tables
@@ -93,7 +99,7 @@ Game event and statistics tables. Most tables reference `evt_log(id)` for tracea
 | Table | Purpose | Key Fields |
 |-------|---------|------------|
 | `cg_bid` | Bid events | `bidder_aid`, `round_num`, `bid_type`, `eth_price`, `cst_price`, `msg` |
-| `cg_bid_reward` | Normalized CST reward recipients (current/previous bidder) | `bid_id`, `recipient_aid`, `reward_type`, `amount` |
+| `cg_bid_reward` | Participation CST recipients (Gesture sender or preceding Last Signer) | `bid_id`, `recipient_aid`, `reward_type`, `amount` |
 | `cg_first_bid` | First bid in each round | `round_num`, `start_ts` |
 | `cg_chat_revision` | Singleton invalidation generation for the v2 chat API (see [chat-api.md](chat-api.md)); bumped by triggers on `cg_bid` edits and `cg_banned_bids` changes | `revision` |
 
@@ -182,8 +188,8 @@ Tables prefixed with `cg_adm_*` track configuration changes:
 - `cg_adm_raffle_pcent`, `cg_adm_chrono_pcent`
 - `cg_adm_charity_wallet`, `cg_adm_rwalk_addr`, `cg_adm_prizes_wallet_addr`
 - `cg_adm_time_inc`, `cg_adm_price_inc`, `cg_adm_acttime`
-- V3 late-bid divisor/premium, last-bidder reward percentage and main-prize
-  NFT-count tables; V3.1 CST bid price decline multiplier
+- V3 late Gesture divisor and premium, Signature Allocation NFT count,
+  V3.1 CST bid price decline multiplier
   (`cg_adm_cst_price_decline_mul`, `cg_adm_cst_price_decline_mul_div`) and
   `cg_adm_eth_bid_refund_gas_limit`. Event-less V3 observations are stored separately in
   `cg_live_state_updates`; startup contract sync only reports drift and never
@@ -336,7 +342,7 @@ Events are identified by the first 4 bytes of `keccak256(event_signature)`.
 | `RaffleWinnerPrizePaid(uint256 indexed roundNum, address indexed winner, uint256 tokenId, ...)` | `cg_raffle_nft_prize` | Raffle NFT prize awarded |
 | `RaffleWinnerBidderEthPrizeAllocated(uint256 indexed roundNum, address indexed winner, uint256 amount)` | `cg_raffle_eth_prize` | Raffle ETH prize awarded |
 | `EnduranceChampionPrizePaid(uint256 indexed roundNum, address indexed winner, ...)` | `cg_endurance_prize` | Endurance champion prize |
-| `LastCstBidderPrizePaid(uint256 indexed roundNum, address indexed winner, ...)` | `cg_lastcst_prize` | Last CST bidder prize |
+| `LastCstBidderPrizePaid(uint256 indexed roundNum, address indexed winner, ...)` | `cg_lastcst_prize` | Last CST Signer allocation |
 | `ChronoWarriorPrizePaid(uint256 indexed roundNum, address indexed winner, ...)` | `cg_chrono_warrior_prize` | Chrono warrior prize |
 | `NftStaked(uint256 indexed actionId, address indexed staker, uint256 tokenId, ...)` | `cg_nft_staked_cst` | CST NFT staked |
 | `NftUnstaked(uint256 indexed actionId, address indexed staker, uint256 tokenId, ...)` | `cg_nft_unstaked_cst` | CST NFT unstaked |

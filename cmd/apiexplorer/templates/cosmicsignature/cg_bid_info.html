@@ -64,21 +64,21 @@
 			<div class="detail-value">{{printf "%.6f" .BidInfo.EthPriceEth}} ETH</div>
 		</div>
 		{{ if .BidInfo.PreviousBidderAddr }}
-		{{/* V3.1 mints the whole bid CST reward to the outbid (previous) last bidder. */}}
+		{{/* V3.1 credits all Participation CST to the Last Signer immediately before this Gesture. */}}
 		<div class="detail-row">
-			<div class="detail-label">CST Reward (to previous bidder)</div>
+			<div class="detail-label">Participation CST for the preceding Last Signer</div>
 			<div class="detail-value">{{ with .BidInfo.PreviousCstRewardAmountEth }}{{printf "%.4f" .}}{{ else }}0.0000{{ end }} CST</div>
 		</div>
 		<div class="detail-row">
-			<div class="detail-label">Previous Bidder (reward recipient)</div>
+			<div class="detail-label">Last Signer before this Gesture</div>
 			<div class="detail-value monospace">
 				{{ethAddrLink .BidInfo.PreviousBidderAddr}}
 			</div>
 		</div>
 		<div class="detail-row">
-			<div class="detail-label">CST Reward (to this bidder)</div>
+			<div class="detail-label">Participation CST for making this Gesture</div>
 			{{/* The API omits zero amounts (omitempty). V3.1 mints the whole
-			     reward to the previous bidder, so a missing value means 0. */}}
+			     reward to the preceding Last Signer, so a missing value means 0. */}}
 			<div class="detail-value">{{ with .BidInfo.ThisCstRewardAmountEth }}{{printf "%.4f" .}}{{ else }}0.0000{{ end }} CST</div>
 		</div>
 		{{ else }}
@@ -96,7 +96,7 @@
 			<div class="detail-value">{{printf "%.4f" .BidInfo.CstPriceEth}} CST</div>
 		</div>
 		{{ if not .BidInfo.PreviousBidderAddr }}
-		{{/* BidPlaced field 7. On V3.1 bids it is the previous-bidder reward shown above. */}}
+		{{/* BidPlaced field 7. In V3.1 this is the amount credited to the preceding Last Signer. */}}
 		<div class="detail-row">
 			<div class="detail-label">Bid CST Reward</div>
 			<div class="detail-value">{{ if gt .BidInfo.BidCstRewardAmountEth 0.0 }}{{printf "%.4f" .BidInfo.BidCstRewardAmountEth}} CST{{else}}—{{end}}</div>

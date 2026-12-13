@@ -270,7 +270,13 @@ The `internal/ethtx` package defines standard gas limits:
 
 The `autobid` bot uses its own larger limits (1M for bids, 5M for claims).
 
-## ERC721 NFTs minted per round (production contracts)
+## ERC721 NFTs minted per round (V1/V2 example)
+
+In Cosmic Signature, the Last Signer made the most recent Gesture in a Cycle.
+The Last CST Signer made the most recent CST Gesture. The contract exposes
+these addresses as `lastBidderAddress` and `lastCstBidderAddress`, respectively.
+The counts below assume a single main NFT.
+For V3, use `mainPrizeNumCosmicSignatureNfts` for the Signature Allocation.
 
 Source: `production/` (Cosmic-Signature contracts). Verified against
 [cosmic-signature-game-prizes.md](https://github.com/PredictionExplorer/Cosmic-Signature/blob/main/docs/cosmic-signature-game-prizes.md)
@@ -280,7 +286,7 @@ these prize types:
 | Source | NFTs per round |
 |--------|-----------------|
 | Main prize | 1 |
-| Last CST bidder | 0 or 1 (only if someone bid with CST) |
+| Last CST Signer | 0 or 1 (only if someone made a CST Gesture) |
 | Endurance champion | 1 |
 | Chrono warrior | 1 |
 | Raffle (bidders) | `numRaffleCosmicSignatureNftsForBidders` (default **10**) |
@@ -288,12 +294,12 @@ these prize types:
 
 With **default constants** (`CosmicSignatureConstants.sol`):
 
-- **Minimum**: 1 + 0 + 1 + 1 + 10 + 0 = **13** (no CST bidder, no RW staker raffle winners)
-- **Maximum**: 1 + 1 + 1 + 1 + 10 + 10 = **24** (CST bidder present, RW staker raffle full)
+- **Minimum**: 1 + 0 + 1 + 1 + 10 + 0 = **13** (no Last CST Signer, no RW staker raffle winners)
+- **Maximum**: 1 + 1 + 1 + 1 + 10 + 10 = **24** (Last CST Signer present, RW staker raffle full)
 
 If the owner sets both raffle NFT counts to 0 (`setNumRaffleCosmicSignatureNftsForBidders(0)`
 and `setNumRaffleCosmicSignatureNftsForRandomWalkNftStakers(0)` when the round
-is inactive), the range is **3** (no CST bidder) to **4** (with CST bidder).
+is inactive), the range is **3** (no Last CST Signer) to **4** (with a Last CST Signer).
 The ETL field `cg_round_stats.total_nfts_minted` stores the actual count per round.
 
 ## SQL (no schema names)

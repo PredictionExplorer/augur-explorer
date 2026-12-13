@@ -41,7 +41,7 @@ var cgNav = []navGroup{
 		{"Rounds", "/cosmicsignature/rounds/list"},
 		{"Prize history", "/cosmicsignature/prizes/history/global"},
 		{"Claims by round", "/cosmicsignature/statistics/claims/by_round"},
-		{"Special winners (live)", "/cosmicsignature/bid/current_special_winners"},
+		{"Live standings", "/cosmicsignature/bid/current_special_winners"},
 		{"Bid type ratio", "/cosmicsignature/bid/bid_type_ratio"},
 		{"Used RWalk NFTs", "/cosmicsignature/bid/used_randomwalk_nfts"},
 		{"CST bid price (live)", "/cosmicsignature/bid/cst_price"},

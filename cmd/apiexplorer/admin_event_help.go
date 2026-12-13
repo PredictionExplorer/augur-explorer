@@ -10,7 +10,7 @@ import "fmt"
 var adminEventHelpTexts = map[int]string{
 	1: "Share of a round's ETH pot donated to charity when the main prize is claimed. " +
 		"Accepts a percentage (whole number); all pot percentages together must stay below 100.",
-	2: "Share of a round's ETH pot paid to the main prize winner (the last bidder). " +
+	2: "Share of the Cycle Reserve paid in ETH to the person who finalizes the Cycle. " +
 		"Accepts a percentage (whole number); all pot percentages together must stay below 100.",
 	3: "Share of a round's ETH pot split evenly among the raffle ETH winners drawn from that round's bidders. " +
 		"Accepts a percentage (whole number).",
@@ -44,8 +44,8 @@ var adminEventHelpTexts = map[int]string{
 		"The value is the new implementation's address; the game generation (V1/V2/V3) changes here.",
 	18: "Divisor controlling how the per-bid main-prize time increment itself grows when a round ends " +
 		"(the increment is raised by 1/divisor each round). Accepts a positive whole number.",
-	19: "How long after the main prize becomes claimable it stays reserved for the last bidder; " +
-		"after this timeout anyone may claim it. Accepts a duration in seconds.",
+	19: "How long the Last Signer alone can finalize the Cycle after the deadline. " +
+		"After that, anyone can finalize and receive the Signature Allocation. Accepts a duration in seconds.",
 	20: "Divisor setting how much the next ETH bid price rises after each ETH bid " +
 		"(next price = paid price × (1 + 1/divisor); 100 means +1%). Accepts a positive whole number.",
 	21: "Base time added to the main prize deadline per bid. " +
@@ -67,8 +67,8 @@ var adminEventHelpTexts = map[int]string{
 		"Accepts an amount in wei of CST (shown in whole CST); the V3 default is 1 CST.",
 	28: "CST contribution minted to the marketing wallet on each main prize claim. " +
 		"Accepts an amount in wei of CST (shown in whole CST).",
-	29: "CST reward for placing a bid. V1/V2 minted a fixed amount to the bidder; " +
-		"V3 mints to the previous (outbid) bidder, scaled by how long their bid held the lead via this multiplier. " +
+	29: "Participation CST. V1 and V2 credited the person making the Gesture. " +
+		"In V3, the next Gesture credits the Last Signer for the elapsed time using this multiplier. " +
 		"Accepts an amount in wei of CST (shown in whole CST).",
 	30: "Maximum length of the message a bidder may attach to a bid. " +
 		"Accepts a non-negative whole number of bytes.",

@@ -1,19 +1,19 @@
-<title>Current Special Winners</title>
+<title>Live Standings</title>
 <div class="page-header">
-	<h1>Current Special Winners</h1>
+	<h1>Live Standings</h1>
 </div>
 
 <div class="section-card">
-	<div class="section-header">Last Bidder</div>
+	<div class="section-header">Last Signer</div>
 	<div class="details-list">
 		<div class="detail-row">
-			<div class="detail-label">Last Bidder Address</div>
+			<div class="detail-label">Last Signer Address</div>
 			<div class="detail-value monospace">
 				{{ethAddrLink .LastBidderAddress}}
 			</div>
 		</div>
 		<div class="detail-row">
-			<div class="detail-label">Last Bid Time</div>
+			<div class="detail-label">Latest Gesture Time</div>
 			<div class="detail-value">{{.LastBidderLastBidTime}}</div>
 		</div>
 	</div>
@@ -64,23 +64,23 @@
 </div>
 
 <div class="section-card">
-	<div class="section-header">Last CST Bidder</div>
+	<div class="section-header">Last CST Signer</div>
 	<div class="details-list">
 		<div class="detail-row">
-			<div class="detail-label">Bidder Address</div>
+			<div class="detail-label">Last CST Signer Address</div>
 			<div class="detail-value monospace">
 				{{ethAddrLink .LastCstBidderAddress}}
 			</div>
 		</div>
 		{{ with index . "LastCstBidderLastBidTime" }}
 		<div class="detail-row">
-			<div class="detail-label">Last CST Bid Time</div>
+			<div class="detail-label">Last CST Signer’s Latest Gesture Time</div>
 			<div class="detail-value">{{.}}</div>
 		</div>
 		{{ end }}
 		{{ with index . "LastCstBidEventLogId" }}
 		<div class="detail-row">
-			<div class="detail-label">Last CST Bid Event</div>
+			<div class="detail-label">Latest CST Gesture Event</div>
 			<div class="detail-value"><a href="/cosmicsignature/bid/info/{{num .}}">{{num .}}</a></div>
 		</div>
 		{{ end }}
