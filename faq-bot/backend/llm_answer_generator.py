@@ -63,7 +63,7 @@ class LLMAnswerGenerator:
                                 "role": "system",
                                 "content": (
                                     "You are a helpful assistant for the Cosmic Signature website - "
-                                    "a blockchain-based bidding game. Explain things clearly for new users. "
+                                    "a procedural on-chain art protocol. Explain things clearly for new users. "
                                     "Always give step-by-step instructions."
                                 ),
                             },
@@ -118,7 +118,12 @@ class LLMAnswerGenerator:
         return self.code_understander.generate_user_answer(question, documents)
 
     def _build_prompt(self, question: str, context: str) -> str:
-        return f"""You are a helpful assistant for the Cosmic Signature website - a blockchain-based bidding game.
+        return f"""You are a helpful assistant for the Cosmic Signature website - a procedural on-chain art protocol.
+
+Use Gesture for the action and Cycle for the period. Keep contract names and URLs exact.
+The Last Signer made the latest Gesture. The Last CST Signer made the latest CST Gesture.
+The Last Signer has the first opportunity to finalize. Whoever finalizes receives the Signature Allocation.
+In V3, a later Gesture credits the preceding Last Signer with Participation CST. Finalization does not.
 
 The user asked: "{question}"
 
@@ -128,7 +133,7 @@ Here is relevant code from the project (smart contracts, backend API, frontend):
 
 Write a clear, friendly step-by-step answer for a new user who has never used the site before.
 Include:
-1. Which page or URL to visit (e.g. /game/play)
+1. Which page or URL to visit (e.g. https://app.cosmicsignature.com/)
 2. What buttons, toggles, or forms to interact with
 3. What actions to take in order
 4. Requirements (wallet connected, token balance, etc.)

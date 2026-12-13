@@ -70,6 +70,18 @@ def test_chrono_warrior_question_triggers_live_and_api():
     assert needs_backend_api(q)
 
 
+def test_signer_questions_use_current_standings():
+    for role in (
+        "Last Signer", "Last CST Signer", "LastSigner", "Last-CST-Signer",
+        "last bidder", "last CST bidder",
+    ):
+        question = f"Who is the {role}?"
+        assert needs_champions_state(question)
+        assert needs_live_state(question)
+        assert needs_backend_api(question)
+    assert not needs_champions_state("How do I sign a transaction with a wallet signer?")
+
+
 def test_round_end_question_triggers_live_and_api():
     q = "when will the round end?"
     assert needs_round_end_time(q)

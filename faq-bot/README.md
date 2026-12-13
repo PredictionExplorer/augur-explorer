@@ -118,11 +118,11 @@ npm run start:all
 
 ### Example Questions
 
-- "How can I bid on the website?"
-- "Where is information about the distribution of prizes?"
+- "How can I make a Gesture?"
+- "Who receives the Signature Allocation?"
 - "How many smart contracts are there?"
 - "What is the Cosmic Signature project?"
-- "How does the bidding system work?"
+- "How do the Last Signer and the Last CST Signer differ?"
 - "What tokens are used in the smart contracts?"
 
 ## API Endpoints
@@ -133,7 +133,7 @@ Query the FAQ bot
 **Request:**
 ```json
 {
-  "question": "How can I bid on the website?"
+  "question": "How can I make a Gesture?"
 }
 ```
 

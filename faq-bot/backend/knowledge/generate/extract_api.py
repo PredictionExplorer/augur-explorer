@@ -59,7 +59,7 @@ def generate_expert_api_doc(api_data: dict) -> str:
     lines += [
         "",
         "## Bidding note",
-        "Bids are submitted on-chain only. Backend exposes dashboard, prices, bid history, balances, and statistics.",
+        "Participants make Gestures on-chain. The backend provides the dashboard, Gesture Costs, Gesture history, balances and statistics.",
     ]
     return "\n".join(lines)
 

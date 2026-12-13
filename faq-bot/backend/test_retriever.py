@@ -7,11 +7,11 @@ from haystack.components.retrievers.in_memory import InMemoryBM25Retriever
 
 # Create test documents
 docs = [
-    Document(content="You can place a bid by calling the bid() function in the smart contract.", 
+    Document(content="Make a Gesture to become the Last Signer.",
              meta={"file": "bidding.sol"}),
-    Document(content="Prize distribution is handled automatically after each round ends.",
+    Document(content="Whoever finalizes the Cycle receives the Signature Allocation.",
              meta={"file": "prize.sol"}),
-    Document(content="The contract uses ERC20 tokens for bidding.",
+    Document(content="CST Gestures use the ERC-20 token and determine the Last CST Signer.",
              meta={"file": "token.sol"}),
 ]
 
@@ -26,6 +26,8 @@ retriever = InMemoryBM25Retriever(document_store=doc_store)
 
 # Test queries
 test_queries = [
+    "how to make a Gesture",
+    "Last CST Signer",
     "how to bid",
     "prize distribution",
     "what tokens"

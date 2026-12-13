@@ -94,9 +94,9 @@ npm run dev
 ## Example Questions
 
 Try asking:
-- "How can I bid on the website?"
+- "How can I make a Gesture?"
 - "How many smart contracts are there?"
-- "Where is information about prize distribution?"
+- "Who receives the Signature Allocation?"
 - "What is the Cosmic Signature project?"
 
 ## Verification

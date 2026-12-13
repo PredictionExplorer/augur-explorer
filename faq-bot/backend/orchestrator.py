@@ -372,8 +372,8 @@ class Orchestrator:
             prompt_hints.append("live_on_chain_authoritative")
             prompt += (
                 "The LIVE ON-CHAIN STATE section contains a fresh contract read. "
-                "Use those exact values when answering about current bid prices, round "
-                "status, countdowns, bidders, or prize amounts. Do not say you cannot "
+                "Use those exact values when answering about current Gesture Costs, Cycle "
+                "status, countdowns, participants, or allocation amounts. Do not say you cannot "
                 "know the current price if that data is present.\n\n"
             )
         elif live_block.startswith("LIVE ON-CHAIN STATE UNAVAILABLE"):
@@ -404,10 +404,11 @@ class Orchestrator:
         if "LIVE CHAMPIONS STATE" in api_block:
             prompt_hints.append("live_champions")
             prompt += (
-                "The LIVE CHAMPIONS STATE section has the current Chrono Warrior and "
-                "Endurance Champion addresses and timestamps. Use ChronoWarriorAddress and "
-                "ChronoSegmentStart (UTC) for who/when questions. Do not say the data is missing "
-                "when those fields are present.\n\n"
+                "In LIVE CHAMPIONS STATE, LastBidderAddress is the Last Signer and "
+                "LastCstBidderAddress is the Last CST Signer. A zero address means the role "
+                "is vacant. Do not infer one role from the other. Use LastBidderLastBidTime "
+                "for the latest Gesture. Use ChronoWarriorAddress and ChronoSegmentStart (UTC) "
+                "only for Chrono-Warrior questions.\n\n"
             )
         if "LIVE STAKING STATE" in api_block:
             prompt_hints.append("live_staking")

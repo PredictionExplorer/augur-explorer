@@ -204,6 +204,13 @@ class KnowledgeRetriever:
         """Use the user's actual question for BM25, not the full rewrite blob."""
         if "Current question:" in query:
             query = query.split("Current question:")[-1].strip()
+        # Preserve the original search terms for source files and add the public role
+        # names for the curated guides, which use the current terminology.
+        q = query.lower()
+        if "last cst bidder" in q or "final cst gesture" in q or "last cst gesture" in q:
+            query += " Last CST Signer"
+        if "last bidder" in q or "final gesture" in q or "last gesture" in q:
+            query += " Last Signer"
         return query
 
     def _is_address_query(self, query: str) -> bool:

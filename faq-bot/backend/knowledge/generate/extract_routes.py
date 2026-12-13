@@ -12,17 +12,17 @@ APP_DIR = REPO_NAMES["frontend"] / "src" / "app"
 
 ROUTE_DESCRIPTIONS = {
     "/": "Landing page",
-    "/game/play": "Place bids during an active round",
-    "/game/prizes": "Prize types, distribution, and rewards",
-    "/game/how-it-works": "Beginner explanation of the game",
-    "/game/leaderboard": "Top players and rankings",
-    "/game/history/rounds": "Past rounds",
-    "/game/statistics": "Game analytics and charts",
-    "/stake": "Stake Cosmic Signature or RandomWalk NFTs",
+    "/game/play": "Make a Gesture during an active Cycle",
+    "/game/prizes": "Allocation tracks and recipients",
+    "/game/how-it-works": "How Gestures, the Last Signer and Cycle finalization work",
+    "/game/leaderboard": "Participants and rankings",
+    "/game/history/rounds": "Past Cycles",
+    "/game/statistics": "Cycle statistics and charts",
+    "/stake": "Anchor Cosmic Signature or Random Walk NFTs",
     "/account": "Account overview",
     "/account/nfts": "View owned NFTs",
-    "/account/winnings": "Prize winnings and claims",
-    "/account/activity": "Bid and activity history",
+    "/account/winnings": "Allocations and retrieval",
+    "/account/activity": "Gesture and activity history",
     "/gallery": "Browse Cosmic Signature NFT gallery",
     "/contracts": "On-chain contract addresses and info",
     "/about": "About the project",
@@ -74,7 +74,7 @@ def generate_beginner_navigation_doc(routes_data: dict) -> str:
     lines = [
         "# Site Navigation (Beginner)",
         "",
-        "Cosmic Signature is a web app for a blockchain bidding game. These are the main pages:",
+        "These pages cover Cosmic Signature, a procedural on-chain art protocol.",
         "",
     ]
     priority = [

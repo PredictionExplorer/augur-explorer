@@ -15,6 +15,9 @@ _LIVE_WORDS = (
 
 _STATE_WORDS = (
     "price",
+    "gesture",
+    "cycle",
+    "signature allocation",
     "bid",
     "round",
     "bids",
@@ -38,6 +41,9 @@ _STATE_WORDS = (
 )
 
 _CHAMPION_ROLES = (
+    "last signer",
+    "last cst signer",
+    "last bidder",
     "chrono warrior",
     "endurance champion",
     "last eth bidder",
@@ -52,6 +58,9 @@ _PHRASES = (
     "how much eth",
     "how much to bid",
     "how much cst",
+    "next eth gesture",
+    "next cst gesture",
+    "total gestures",
     "next eth bid",
     "next cst bid",
     "getnextethbidprice",
@@ -111,6 +120,8 @@ _WHEN_ROUND_END = re.compile(
 def normalize_question(question: str) -> str:
     """Unify compound protocol role names for keyword matching."""
     q = question.lower()
+    q = re.sub(r"\blast[ -]?cst[ -]?signer\b", "last cst signer", q)
+    q = re.sub(r"\blast[ -]?signer\b", "last signer", q)
     q = q.replace("chrono-warrior", "chrono warrior")
     q = q.replace("chronowarrior", "chrono warrior")
     q = q.replace("endurance-champion", "endurance champion")
@@ -175,7 +186,7 @@ def needs_staking_stats(question: str) -> bool:
 
 
 def needs_champions_state(question: str) -> bool:
-    """True when the user asks about Chrono Warrior, Endurance Champion, or special winners."""
+    """True for Last Signer, Last CST Signer and the two champion roles."""
     q = normalize_question(question)
     if any(role in q for role in _CHAMPION_ROLES):
         return True

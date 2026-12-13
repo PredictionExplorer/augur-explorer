@@ -120,6 +120,7 @@ class CosmicGameApiClient:
         )
         lines.append(f"SourceBlockTimeStamp (UTC): {CosmicGameApiClient._format_utc_timestamp(source_ts)}")
         lines.append(f"LastBidderAddress: {data.get('LastBidderAddress', '')}")
+        lines.append(f"LastCstBidderAddress: {data.get('LastCstBidderAddress', '')}")
         lines.append(f"LastBidderLastBidTime (UTC): {CosmicGameApiClient._format_utc_timestamp(data.get('LastBidderLastBidTime'))}")
 
         if chrono_live and chrono_segment_start:
@@ -216,7 +217,7 @@ class CosmicGameApiClient:
                 )
             lines.append(
                 "Answer pre-activation questions with ROUND_OPENS_UTC. "
-                "The main-prize countdown starts after the first gesture."
+                "The finalization countdown starts with the first Gesture."
             )
             return lines
 
@@ -239,8 +240,8 @@ class CosmicGameApiClient:
             lines.append(f"CURRENT_TIME_UTC: {self._format_utc_timestamp(now_ts)}")
 
         lines.append(
-            "Use ROUND_END_UTC as the projected cycle end. Each new gesture extends the timer, "
-            "so this is the current deadline if no one gestures again."
+            "Use ROUND_END_UTC as the projected finalization deadline. "
+            "A Gesture can still extend the deadline before someone finalizes."
         )
         return lines
 
@@ -357,7 +358,7 @@ class CosmicGameApiClient:
         ]
         block = (
             "LIVE CHAMPIONS STATE (indexed on-chain read — authoritative for Chrono Warrior, "
-            "Endurance Champion, and special winner addresses/timers)\n"
+            "Endurance Champion, Last Signer and Last CST Signer)\n"
             + "\n".join(parts)
         )
         return ApiFetchResult(block=block, sources=[f"live:api:{path}"])

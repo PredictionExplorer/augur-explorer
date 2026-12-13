@@ -66,9 +66,14 @@ strict inputs and output paths.
 
 **Instructions for Codex:**
 > Write for someone who has never used a dApp. No code blocks. Step-by-step. Mention
-> wallet, network, `/game/play`, ETH vs CST, timer, last bidder wins. Max 800 words.
+> the wallet, Arbitrum One, the Observatory and ETH or CST Gestures. Use the role
+> definitions in `knowledge/roles.py`. The most recent Gesture makes its participant
+> the Last Signer. Only CST Gestures change the Last CST Signer. Explain the 48-hour
+> exclusive window and that the person who finalizes receives the Signature Allocation.
+> Gestures can still extend the deadline before finalization. V3 credits Participation
+> CST to the previous Last Signer only when another Gesture follows. Max 800 words.
 
-### Task B — Expert bidding contract flow
+### Task B — Expert Gesture contract flow
 
 **Inputs:**
 - `docs/sources/cursor-vref/docs/BIDDING_FLOW_AUDIT.md`
@@ -78,7 +83,7 @@ strict inputs and output paths.
 
 **Instructions:**
 > Write for a Solidity developer. Include entry points, revert conditions, ETH vs CST paths,
-> donation approval target (PrizesWallet), and backend indexing notes. Cite file paths.
+> attachment approval target (PrizesWallet), and backend indexing notes. Cite file paths.
 
 ### Task C — Expert database/ETL overview
 

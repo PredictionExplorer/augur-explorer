@@ -15,16 +15,13 @@ Based on the codebase, here's what I found:
 
 **With LLM (intelligent mode):**
 ```
-To place a bid on the Cosmic Signature website:
+To make a Gesture on Cosmic Signature
 
-1. Visit the main website and navigate to the active game page
-2. Look for the "Place Bid" button in the main interface
-3. Click the button to open the bidding form
-4. Enter your bid amount (must be higher than the current minimum)
-5. Confirm the transaction in your wallet
-6. Wait for the transaction to be confirmed on the blockchain
+1. Open https://app.cosmicsignature.com/ and connect a wallet on Arbitrum One.
+2. Review the Gesture Cost. The first Gesture uses ETH. Later ones can use ETH or CST.
+3. Confirm the transaction in your wallet and wait for on-chain confirmation.
 
-Note: You'll need to have your wallet connected and sufficient funds available.
+Each Gesture makes you the Last Signer. A CST Gesture also makes you the Last CST Signer.
 ```
 
 ## Setup Instructions
@@ -132,8 +129,8 @@ INFO:llm_answer_generator:For better answers, set OPENAI_API_KEY or ANTHROPIC_AP
 After setup, test with these questions:
 
 ```
-"How can I bid on the website?"
-"Where is information about prize distribution?"
+"How can I make a Gesture?"
+"Who receives the Signature Allocation?"
 "How do I connect my wallet?"
 "What tokens can I use?"
 ```

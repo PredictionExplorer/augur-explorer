@@ -22,8 +22,8 @@ class AnswerGenerator:
         Returns a dictionary mapping question types to relevant keywords
         """
         return {
-            "bidding": ["bid", "bidding", "auction", "offer", "price"],
-            "prize": ["prize", "reward", "distribution", "payout", "winning"],
+            "bidding": ["gesture", "bid", "bidding", "auction", "offer", "price"],
+            "prize": ["last signer", "last cst signer", "allocation", "prize", "reward", "distribution", "payout", "winning"],
             "contract": ["contract", "smart contract", "solidity", "blockchain"],
             "token": ["token", "erc", "cryptocurrency", "coin"],
             "staking": ["stake", "staking", "lock", "deposit"],
@@ -179,9 +179,9 @@ class AnswerGenerator:
         repos_str = ", ".join(count["repos"])
         
         if question_type == "bidding":
-            return f"Based on the codebase analysis, I found information about bidding in {count['files']} files across the {repos_str} repositories."
+            return f"Based on the codebase analysis, I found information about Gestures in {count['files']} files across the {repos_str} repositories."
         elif question_type == "prize":
-            return f"Here's what I found about prize distribution in the Cosmic Signature project (analyzed {count['files']} files):"
+            return f"Here's what I found about allocations in the Cosmic Signature project (analyzed {count['files']} files):"
         elif question_type == "contract":
             return f"I found {count['contracts']} smart contract(s) in the codebase. Here's the breakdown:"
         else:
@@ -236,10 +236,10 @@ class AnswerGenerator:
     def _generate_summary(self, question_type: str, info: Dict[str, Any]) -> str:
         """Generate a summary based on the question type"""
         if question_type == "bidding":
-            return ("To place a bid, you'll need to interact with the smart contract functions. "
+            return ("To make a Gesture, you'll need to interact with the smart contract functions. "
                    "Check the contract code for specific parameters and requirements.")
         elif question_type == "prize":
-            return ("Prize distribution is typically handled by smart contract logic. "
+            return ("The smart contract distributes allocations at finalization. "
                    "Review the contract code for the exact distribution mechanism and calculations.")
         elif question_type == "contract":
             return f"The project uses {info['count']['contracts']} smart contract(s) to manage blockchain operations."

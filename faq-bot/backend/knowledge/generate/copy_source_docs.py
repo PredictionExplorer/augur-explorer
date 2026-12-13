@@ -11,6 +11,7 @@ from knowledge.config import (
     REPO_NAMES,
 )
 from knowledge.generate.utils import read_text, relative, write_text
+from knowledge.roles import FINALIZATION, OTHER_ALLOCATIONS, PARTICIPATION_CST, SIGNER_ROLES
 
 
 SOURCE_MANIFEST = [
@@ -56,105 +57,92 @@ def run() -> None:
 
 
 def generate_beginner_overview() -> None:
-    overview = """# Cosmic Signature — Project Overview (Beginner)
+    overview = f"""# Cosmic Signature — Project Overview (Beginner)
 
-Cosmic Signature is a blockchain-based bidding game on Arbitrum. Players place bids with ETH or CST tokens
-during timed rounds. The last bidder before the timer expires can win the main prize.
+Cosmic Signature is a procedural on-chain art protocol on Arbitrum One.
+
+{SIGNER_ROLES}
+
+{FINALIZATION}
 
 ## What you need
-- A Web3 wallet (e.g. MetaMask)
-- ETH on Arbitrum for gas and bidding, and/or CST tokens
-- Visit the website and connect your wallet
+- A Web3 wallet connected to Arbitrum One.
+- ETH for gas and enough ETH or CST for the Gesture Cost.
+- The first Gesture in every Cycle uses ETH. An eligible Random Walk NFT can reduce the ETH cost.
 
-## Core activities
-1. **Bid** — go to `/game/play` during an active round
-2. **Learn** — read `/game/how-it-works` and `/game/prizes`
-3. **Stake NFTs** — visit `/stake` to earn rewards
-4. **Claim winnings** — check `/account/winnings`
-5. **Browse NFTs** — visit `/gallery` and `/account/nfts`
+## Explore
+1. Make a Gesture on the [Observatory](https://app.cosmicsignature.com/).
+2. Read [How it works](https://app.cosmicsignature.com/how-it-works) and review the [current Cycle](https://app.cosmicsignature.com/current-cycle).
+3. Browse Cosmic Signature NFTs in the [gallery](https://app.cosmicsignature.com/gallery).
+4. Review [allocations](https://app.cosmicsignature.com/allocation) and [anchoring](https://app.cosmicsignature.com/anchoring).
 
-## Tokens and NFTs
-- **ETH** — used for bidding and gas
-- **CST (Cosmic Signature Token)** — ERC20 used for CST bids and rewards
-- **Cosmic Signature NFT** — project NFT collection
-- **RandomWalk NFT** — optional discount when bidding
+## Tokens
+CST is the Cosmic Signature Token, an ERC-20 token. The protocol uses it for CST Gestures,
+Participation CST and Recognition CST. Gas fees always use ETH.
 
-## Where smart contracts live
-Production contracts are in the Cosmic Signature GitHub repository under `contracts/production/`.
-Live addresses are served by the backend dashboard API and shown on `/contracts`.
-
-## More help
-- How to bid: see `02-how-to-bid.md`
-- Prizes: see `03-prizes-and-winning.md`
-- Wallet setup: see `04-wallet-and-network.md`
+## Sources
+- Production contracts in `contracts/production/`, including `BiddingV3.sol` and `MainPrizeV2Base.sol`
+- [Contract addresses](https://app.cosmicsignature.com/contracts)
+- Gestures in `02-how-to-bid.md`, allocations in `03-prizes-and-winning.md`, wallet setup in `04-wallet-and-network.md`
 """
     write_text(DOCS_BEGINNER_DIR / "00-project-overview.md", overview)
 
 
 def generate_beginner_bidding_doc() -> None:
-    bidding = """# How to Place a Bid (Beginner)
+    bidding = f"""# How to Make a Gesture (Beginner)
 
-## Before you start
-1. Install and set up MetaMask (or another Web3 wallet)
-2. Connect the wallet using **Connect Wallet** in the site header
-3. Switch to the correct Arbitrum network shown by the app
-4. Ensure you have enough ETH for gas and your bid
-
-## Steps
-1. Open **`/game/play`**
-2. Review the current bid price (updates in real time)
-3. Choose bid type:
-   - **ETH** — pay with Ether
-   - **CST** — pay with Cosmic Signature Token
-4. Optional: enable **RandomWalk NFT** discount if you own an eligible NFT
-5. Optional: add a short bid message or attach a donation
-6. Click **Place Bid**
-7. Confirm the transaction in your wallet
-8. Wait for on-chain confirmation
+1. Open the [Observatory](https://app.cosmicsignature.com/) and connect a wallet on Arbitrum One.
+2. Review the current Gesture Cost and set aside ETH for gas.
+3. Use ETH for the opening Gesture. Later Gestures can use ETH or CST.
+4. Optionally use an eligible Random Walk NFT for an ETH discount, add a message or attach assets.
+5. Confirm the transaction in your wallet and wait for on-chain confirmation.
 
 ## What happens next
-- You become the **last bidder** and a countdown timer resets
-- If nobody outbids you before the timer ends, you can win the main prize
-- You may receive CST rewards for bidding (minted by the game contract)
+{SIGNER_ROLES}
 
-## Important notes
-- The **first bid in a round must be ETH**
-- Bids happen **on-chain only** — the backend does not submit bids for you
-- Donations require approving **PrizesWallet** as the spender for tokens/NFTs
+The first Gesture starts the countdown. Each later Gesture adds time to the stored deadline.
+{FINALIZATION}
+
+{PARTICIPATION_CST}
 
 ## Troubleshooting
-- **Insufficient funds** — add ETH or CST
-- **Wrong network** — switch network in the wallet when prompted
-- **Round inactive** — wait until the round opens
-- **Transaction reverted** — check wallet error; often allowance, timing, or bid amount
+- **Insufficient funds** — check your ETH for gas and the current ETH or CST cost.
+- **Wrong network** — switch your wallet to Arbitrum One.
+- **Cycle inactive** — wait until the Cycle opens.
+- **Transaction reverted** — check the cost, timing and any approvals for attached assets.
+  Attachments require approval for the Allocations Wallet (`PrizesWallet`).
+
+## Sources
+- `contracts/production/BiddingV3.sol` and `contracts/production/BiddingV2Base.sol`
+- `contracts/production/MainPrizeCommonV2.sol` and `contracts/production/MainPrizeV2Base.sol`
 """
     write_text(DOCS_BEGINNER_DIR / "02-how-to-bid.md", bidding)
 
 
 def generate_beginner_prizes_doc() -> None:
-    prizes = """# Prizes and Winning (Beginner)
+    prizes = f"""# Cycle Allocations (Beginner)
 
-## Main prize
-The main prize goes to the **last bidder** before the round timer expires.
+## Who can finalize?
+{SIGNER_ROLES}
 
-## Other prizes
-Cosmic Signature also distributes secondary prizes and rewards. See `/game/prizes` for:
-- Prize categories
-- Reward types (ETH, CST, NFTs)
-- How winners are selected
+{FINALIZATION}
 
-## Claiming
-1. Go to **`/account/winnings`**
-2. Review available prizes
-3. Click claim buttons for eligible rewards
-4. Confirm wallet transactions
+The Signature Allocation includes ETH, Recognition CST, Cosmic Signature NFTs and
+priority to retrieve attached tokens and NFTs from the Allocations Wallet.
 
-## Donations with bids
-You can optionally donate ERC20 tokens or NFTs alongside a bid. These go to **PrizesWallet**.
+## Other allocations
+{OTHER_ALLOCATIONS}
 
-## Expert reference
-For contract-level prize logic, see source doc `smart_contracts/docs/cosmic-signature-game-prizes.md`
-and the claim flow audit in `cursor-vref/docs/CLAIM_MAIN_PRIZE_AUDIT.md`.
+{PARTICIPATION_CST}
+
+## Retrieval
+Finalize on the [Observatory](https://app.cosmicsignature.com/). Retrieve secondary ETH
+and attached assets separately from the Allocations Wallet before the retrieval deadline.
+
+## Sources
+- [Current Cycle](https://app.cosmicsignature.com/current-cycle)
+- `contracts/production/MainPrizeV2Base.sol`, `MainPrizeV3.sol`, `BiddingV3.sol` and `PrizesWallet.sol`
+- `smart_contracts/docs/cosmic-signature-game-prizes.md` and `cursor-vref/docs/CLAIM_MAIN_PRIZE_AUDIT.md`
 """
     write_text(DOCS_BEGINNER_DIR / "03-prizes-and-winning.md", prizes)
 
@@ -193,9 +181,9 @@ def generate_expert_architecture_doc() -> None:
 3. **Frontend** — Next.js app consuming backend APIs and wallets for on-chain txs
 
 ## Data flow
-- Users submit bids **directly on-chain** via the game contract
+- Participants make Gestures **directly on-chain** via the protocol contract
 - Backend ETL indexes chain events into PostgreSQL
-- Frontend reads game state, prices, and addresses from backend REST APIs
+- Frontend reads Cycle state, Gesture Costs, and addresses from backend REST APIs
 - Contract addresses are exposed via dashboard `ContractAddrs`
 
 ## Repositories

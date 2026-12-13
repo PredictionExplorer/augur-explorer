@@ -273,7 +273,7 @@ def run() -> None:
         env_lines += [
             "## Live on-chain state (cginfo)",
             "",
-            "For **current** bid prices, round status, timers, and bidders, the FAQ bot runs:",
+            "For **current** Gesture Costs, Cycle status, timers and participants, the FAQ bot runs:",
             "",
             "```bash",
             "RPC_URL=<rpc> ./cginfo <CosmicSignatureGame_proxy>",

@@ -8,6 +8,9 @@ import logging
 from typing import List, Dict, Any, Optional
 from haystack import Document
 
+from knowledge.roles import FINALIZATION, OTHER_ALLOCATIONS, PARTICIPATION_CST, SIGNER_ROLES
+from live.detector import normalize_question
+
 logger = logging.getLogger(__name__)
 
 
@@ -21,39 +24,39 @@ class CodeUnderstander:
     def __init__(self):
         self.page_route_map = {
             "game/play": {
-                "name": "Play / Bidding Page",
+                "name": "Observatory",
                 "url": "/game/play",
-                "description": "The main game page where you can place bids",
+                "description": "Make a Gesture and view the Last Signer",
             },
             "game/prizes": {
-                "name": "Prizes Page",
+                "name": "Allocations",
                 "url": "/game/prizes",
-                "description": "Shows prize distribution and how prizes are awarded",
+                "description": "Shows allocation tracks and recipients",
             },
             "game/leaderboard": {
                 "name": "Leaderboard Page",
                 "url": "/game/leaderboard",
-                "description": "Shows top players and rankings",
+                "description": "Shows participants and rankings",
             },
             "game/history": {
                 "name": "History Page",
                 "url": "/game/history",
-                "description": "Shows past rounds and bid history",
+                "description": "Shows past Cycles and Gesture history",
             },
             "game/how-it-works": {
                 "name": "How It Works Page",
                 "url": "/game/how-it-works",
-                "description": "Explains how the game works",
+                "description": "Explains Gestures and Cycle finalization",
             },
             "game/statistics": {
                 "name": "Statistics Page",
                 "url": "/game/statistics",
-                "description": "Shows game statistics and analytics",
+                "description": "Shows Cycle statistics and analytics",
             },
             "stake": {
-                "name": "Staking Page",
+                "name": "Anchoring",
                 "url": "/stake",
-                "description": "Where you can stake your NFTs to earn rewards",
+                "description": "Anchor eligible NFTs",
             },
             "account/nfts": {
                 "name": "My NFTs Page",
@@ -61,14 +64,14 @@ class CodeUnderstander:
                 "description": "View and manage your Cosmic Signature NFTs",
             },
             "account/winnings": {
-                "name": "Winnings Page",
+                "name": "My Allocations",
                 "url": "/account/winnings",
-                "description": "View your prize winnings and claim rewards",
+                "description": "Review and retrieve allocations",
             },
             "account/activity": {
                 "name": "Activity Page",
                 "url": "/account/activity",
-                "description": "View your bidding and activity history",
+                "description": "View your Gestures and other activity",
             },
             "account": {
                 "name": "Account Page",
@@ -133,7 +136,7 @@ class CodeUnderstander:
 
     def generate_user_answer(self, question: str, documents: List[Document]) -> str:
         """Generate a user-friendly answer by understanding the code"""
-        question_lower = question.lower()
+        question_lower = normalize_question(question)
         bid_info: Dict = {}
         prize_info: Dict = {}
         all_page_info: List = []
@@ -152,11 +155,17 @@ class CodeUnderstander:
                     entry["prize_info"] = prize_info
                 all_page_info.append(entry)
 
-        if any(kw in question_lower for kw in ["bid", "place bid", "how to bid", "make a bid"]):
+        if any(kw in question_lower for kw in (
+            "last signer", "last cst signer", "last bidder", "last cst bidder",
+            "last gesture", "last cst gesture", "final gesture", "final cst gesture",
+            "allocation", "finalize", "participation cst",
+        )):
+            return self._answer_prizes(prize_info)
+        if any(kw in question_lower for kw in ["gesture", "bid"]):
             return self._answer_bidding(bid_info)
         elif any(kw in question_lower for kw in ["prize", "win", "reward", "distribution", "payout"]):
             return self._answer_prizes(prize_info)
-        elif any(kw in question_lower for kw in ["stake", "staking"]):
+        elif any(kw in question_lower for kw in ["anchor", "stake", "staking"]):
             return self._answer_staking()
         elif any(kw in question_lower for kw in ["wallet", "connect", "metamask"]):
             return self._answer_wallet()
@@ -166,109 +175,63 @@ class CodeUnderstander:
             return self._answer_nfts()
         elif any(kw in question_lower for kw in ["leaderboard", "ranking", "top player"]):
             return self._answer_leaderboard()
-        elif any(kw in question_lower for kw in ["history", "past round", "previous round"]):
+        elif any(kw in question_lower for kw in ["history", "past cycle", "previous cycle", "past round", "previous round"]):
             return self._answer_history()
         else:
             return self._answer_general(question, documents, all_page_info)
 
     def _answer_bidding(self, bid_info: Dict) -> str:
         lines = [
-            "**How to Place a Bid on Cosmic Signature**\n",
-            "**Step 1 – Connect Your Wallet**",
-            "- Install MetaMask (https://metamask.io) or another Web3 wallet",
-            "- Click the **Connect Wallet** button in the top-right corner of the website",
-            "- Approve the connection in your wallet popup\n",
-            "**Step 2 – Go to the Play Page**",
-            "- Navigate to **/game/play** from the main menu",
-            "- This is the main bidding interface\n",
-            "**Step 3 – Choose Your Bid Type**",
+            "**How to make a Gesture**",
+            "1. Open the [Observatory](https://app.cosmicsignature.com/) and connect your wallet on Arbitrum One.",
+            "2. Review the Gesture Cost and keep ETH available for gas. The opening Gesture uses ETH. "
+            "For later Gestures you can choose ETH or CST.",
         ]
-        bid_types = bid_info.get("bid_types", ["ETH", "CST"])
-        lines.append(f"- Select your token: **{' or '.join(bid_types)}**")
-        lines.append("  - **ETH** – Bid with Ether (standard option)")
-        lines.append("  - **CST** – Bid with Cosmic Signature Tokens\n")
-
         if bid_info.get("supports_nft"):
-            lines += [
-                "**Step 4 – (Optional) Use a RandomWalk NFT**",
-                "- If you own a RandomWalk NFT, toggle **Use RandomWalk NFT** for a bid discount",
-                "- Select your NFT from the dropdown\n",
-            ]
-        else:
-            lines += ["**Step 4 – Review the Current Bid Price**",
-                      "- The current price is shown on the page and updates in real time\n"]
-
+            lines.append("An eligible Random Walk NFT can reduce the cost of an ETH Gesture.")
         if bid_info.get("supports_message"):
-            lines += [
-                "**Step 5 – (Optional) Add a Message**",
-                "- Type a short public message to attach to your bid\n",
-            ]
-
-        lines += [
-            "**Step 6 – Place Your Bid**",
-            "- Click the **Place Bid** button",
-            "- Approve and sign the transaction in your wallet",
-            "- Wait for blockchain confirmation\n",
-            "**Step 7 – You're the Last Bidder!**",
-            "- A countdown timer resets after your bid",
-            "- If no one outbids you before the timer expires, **you win the prize!**",
-        ]
-
+            lines.append("You can add a short public message.")
         if bid_info.get("has_advanced_options"):
-            lines += [
-                "\n**Advanced Options**",
-                "- Expand **Advanced Options** to donate NFTs or tokens alongside your bid",
-            ]
+            lines.append("You can also attach tokens or NFTs under Advanced Options.")
+        lines += [
+            "3. Confirm the transaction in your wallet and wait for on-chain confirmation.",
+            "",
+            SIGNER_ROLES,
+            "",
+            "The first Gesture starts the countdown. Later Gestures add time to the stored deadline.",
+            "",
+            FINALIZATION,
+            "",
+            PARTICIPATION_CST,
+        ]
         return "\n".join(lines)
 
     def _answer_prizes(self, prize_info: Dict) -> str:
         lines = [
-            "**Prize Distribution in Cosmic Signature**\n",
-            "View the full breakdown on the **Prizes page**: `/game/prizes`\n",
-            "When a round ends, the ETH prize pool is split as follows:\n",
+            "**Cycle roles and allocations**",
+            SIGNER_ROLES,
+            FINALIZATION,
+            PARTICIPATION_CST,
         ]
+        # Only surface indexed allocation copy that uses the new role vocabulary.
         prize_types = prize_info.get("prize_types", [])
-        if prize_types:
+        if any("Last CST Signer" in p["name"] for p in prize_types):
             for p in prize_types:
-                lines.append(f"**{p['name']}**")
-                lines.append(f"- *Who:* {p['description']}")
-                for r in p.get("rewards", []):
-                    lines.append(f"- *Reward:* {r}")
-                lines.append("")
+                lines.append(f"**{p['name']}** — {p['description']}")
+                lines.extend(f"- {item}" for item in p.get("rewards", []))
         else:
-            lines += [
-                "**Main Prize** – Last bidder when the timer runs out",
-                "- % of ETH pool + 1 Cosmic Signature NFT\n",
-                "**Endurance Champion** – Longest single stint as last bidder",
-                "- 10x CST per bid + 1 Cosmic Signature NFT\n",
-                "**Chrono-Warrior** – Longest total time as Endurance Champion",
-                "- % of ETH pool\n",
-                "**Raffle Winners** – Random selection among all bidders",
-                "- Share of ETH pool + Cosmic Signature NFTs\n",
-                "**NFT Stakers** – Players who stake their NFTs",
-                "- Proportional share of ETH pool\n",
-                "**Charity** – A portion goes to charitable causes\n",
-            ]
-        lines.append("📌 Visit `/game/prizes` to see exact percentages for the current round.")
-        return "\n".join(lines)
+            lines.append(OTHER_ALLOCATIONS)
+        lines.append("See [the current Cycle](https://app.cosmicsignature.com/current-cycle) for live standings and amounts.")
+        return "\n\n".join(lines)
 
     def _answer_staking(self) -> str:
         return "\n".join([
-            "**How to Stake NFTs on Cosmic Signature**\n",
-            "**Step 1 – Get a Cosmic Signature or RandomWalk NFT**",
-            "- Win one by placing bids or winning a raffle\n",
-            "**Step 2 – Go to the Staking Page**",
-            "- Navigate to **/stake** from the main navigation\n",
-            "**Step 3 – Stake Your NFT**",
-            "- Connect your wallet",
-            "- Select the NFT(s) you want to stake",
-            "- Click **Stake** and approve the transaction\n",
-            "**Step 4 – Earn Rewards**",
-            "- Every round, a portion of the ETH prize pool goes to stakers",
-            "- Rewards are proportional to your staked NFTs\n",
-            "**Step 5 – Unstake When Ready**",
-            "- Unstake at any time from `/stake`",
-            "- Claim pending rewards before unstaking",
+            "**How to anchor an NFT**\n",
+            "1. Open the Anchoring page and connect your wallet.",
+            "2. Choose an eligible Cosmic Signature NFT or Random Walk NFT.",
+            "3. Review the action and confirm it in your wallet. Each NFT can be anchored only once.",
+            "Anchored Cosmic Signature NFTs share the Anchor Distribution. "
+            "Anchored Random Walk NFTs participate in a separate Stellar Selection.",
         ])
 
     def _answer_wallet(self) -> str:
@@ -284,8 +247,8 @@ class CodeUnderstander:
             "- Click **Approve** in the wallet popup\n",
             "**Step 4 – Done!**",
             "- Your address appears in the top-right corner",
-            "- You can now bid, stake NFTs, and claim prizes",
-            "- Make sure you have ETH for bids and gas fees",
+            "- You can now make Gestures, anchor NFTs and retrieve allocations",
+            "- Make sure you have ETH for Gestures and gas fees",
         ])
 
     def _answer_contracts(self, documents: List[Document]) -> str:
@@ -304,12 +267,12 @@ class CodeUnderstander:
         else:
             lines += [
                 "The project includes several key smart contracts:\n",
-                "- **CosmicGame** – Main game logic (bids, prizes, rounds)",
-                "- **CosmicToken (CST)** – ERC20 token used for bidding",
-                "- **CosmicSignature NFT** – ERC721 NFT awarded to winners",
-                "- **RandomWalkNFT** – NFT that gives bid discounts",
-                "- **StakingWallet** – Manages NFT staking and rewards",
-                "- **CharityWallet** – Handles charitable contributions",
+                "- **CosmicGame** – Gestures, Cycles and allocations",
+                "- **CosmicToken (CST)** – ERC-20 token used for Gestures",
+                "- **CosmicSignature NFT** – ERC-721 artwork imprinted for recipients",
+                "- **RandomWalkNFT** – Optional ETH Gesture discount",
+                "- **StakingWallet** – Manages NFT anchoring and distributions",
+                "- **CharityWallet** – Holds the Public Goods allocation",
             ]
         lines.append("\n📌 View all contract addresses on the **Contracts page**: `/contracts`")
         return "\n".join(lines)
@@ -318,17 +281,17 @@ class CodeUnderstander:
         return "\n".join([
             "**NFTs in Cosmic Signature**\n",
             "**Cosmic Signature NFT**",
-            "- Awarded to round winners (main prize, raffle, endurance champion)",
-            "- Can be staked to earn passive ETH rewards",
+            "- Imprinted for allocation recipients at finalization",
+            "- Eligible NFTs can be anchored for Anchor Distributions",
             "- Browse all NFTs in the **Gallery**: `/gallery`",
             "- View your NFTs at `/account/nfts`\n",
             "**RandomWalk NFT**",
-            "- Gives a **discount on bid prices** when used",
-            "- Each NFT can only be used once per game",
-            "- Can also be staked for rewards\n",
+            "- Can reduce the cost of one ETH Gesture",
+            "- Each NFT can be used for this discount only once",
+            "- May also be anchored for Stellar Selection\n",
             "**How to Get NFTs**",
-            "- Win the main prize or raffle in a round",
-            "- Be the Endurance Champion",
+            "- Receive the Signature Allocation or an NFT through Stellar Selection",
+            "- Hold the Endurance Champion, Chrono-Warrior or Last CST Signer title at finalization",
             "- Purchase on NFT marketplaces\n",
             "📌 View your NFTs at `/account/nfts`",
         ])
@@ -336,20 +299,20 @@ class CodeUnderstander:
     def _answer_leaderboard(self) -> str:
         return "\n".join([
             "**Leaderboard & Rankings**\n",
-            "1. Go to **/game/leaderboard** to see top players",
+            "1. Go to **/game/leaderboard** to see participant rankings",
             "2. Go to **/game/statistics** for detailed analytics\n",
             "Your personal stats:",
-            "- `/account/statistics` – Your game statistics",
-            "- `/account/activity` – Your bidding history",
+            "- `/account/statistics` – Your Cycle statistics",
+            "- `/account/activity` – Your Gesture history",
         ])
 
     def _answer_history(self) -> str:
         return "\n".join([
-            "**Game History & Past Rounds**\n",
-            "1. Go to **/game/history/rounds** to browse past rounds",
-            "   - See who won each round and the prize amounts",
-            "2. Click any round to see details: `/game/history/rounds/[id]`",
-            "3. View individual bid details: `/game/history/bids/[id]`\n",
+            "**Gesture history and past Cycles**\n",
+            "1. Go to **/game/history/rounds** to browse past Cycles",
+            "   - See each Cycle’s recipients and allocation amounts",
+            "2. Choose a Cycle to see details: `/game/history/rounds/[id]`",
+            "3. View individual Gesture details: `/game/history/bids/[id]`\n",
             "📌 Your personal history is at `/account/activity`",
         ])
 
@@ -369,9 +332,9 @@ class CodeUnderstander:
             lines.append(f"_{snippet}..._\n")
         lines += [
             "\n💡 Try asking more specifically:",
-            "- \"How do I place a bid?\"",
-            "- \"How are prizes distributed?\"",
-            "- \"How do I stake NFTs?\"",
+            "- \"How do I make a Gesture?\"",
+            "- \"Who receives the Signature Allocation?\"",
+            "- \"How do I anchor NFTs?\"",
             "- \"How many smart contracts are there?\"",
         ]
         return "\n".join(lines)

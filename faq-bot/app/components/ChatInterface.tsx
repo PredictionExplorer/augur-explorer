@@ -16,7 +16,7 @@ export default function ChatInterface() {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
-      text: "Hello! I'm the Cosmic Signature FAQ bot. I answer questions using our curated knowledge base (Haystack) and Codex AI. Ask me anything — from how to bid to smart contract details!",
+      text: "Hello! I'm the Cosmic Signature FAQ bot. I answer questions using our curated knowledge base (Haystack) and Codex AI. Ask me how to make a Gesture, who the Last Signer is, or how the contracts work.",
       sender: 'bot',
       timestamp: new Date(),
     },
@@ -107,11 +107,11 @@ export default function ChatInterface() {
   }
 
   const suggestedQuestions = [
-    'How can I bid on the website?',
+    'How can I make a Gesture?',
     'How many contract source files does the project contain?',
     'How many contracts are deployed on Arbitrum for Cosmic Signature?',
     'What is the Cosmic Signature project?',
-    'How does prize distribution work?',
+    'What’s the difference between the Last Signer and the Last CST Signer?',
   ]
 
   const handleSuggestedQuestion = (question: string) => {

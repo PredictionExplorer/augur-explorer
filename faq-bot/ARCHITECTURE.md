@@ -82,7 +82,7 @@ Two modules route live fetches:
 **`live/detector.py`** — on-chain / “current state” cues:
 
 - Round end / countdown (`needs_round_end_time`)
-- Chrono Warrior / Endurance Champion (`needs_champions_state`)
+- Last Signer / Last CST Signer / Chrono-Warrior / Endurance Champion (`needs_champions_state`)
 - Staker counts (`needs_staking_stats`)
 - Backend/API URL meta questions (`needs_backend_url_info`)
 - General live contract reads (`needs_live_state`: “current” + price/round/bid/etc.)
@@ -157,7 +157,7 @@ Representative fetches:
 |---------------|-----------|
 | Round end / countdown | `rounds/current/time`, `time/until_prize`, `time/current`, `statistics/dashboard` |
 | Staker counts | `statistics/dashboard` → `MainStats.StakeStatistics*` |
-| Chrono Warrior / champions | `bid/current_special_winners` |
+| Last Signer / Last CST Signer / champions | `bid/current_special_winners` |
 | Time-window bids | `statistics/bidding/frequency/{init}/{fin}/{interval}` |
 | Donations / bid totals | `donations/*`, `bid/list/by_round/*`, `rounds/info/{n}` |
 
