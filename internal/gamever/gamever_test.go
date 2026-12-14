@@ -85,3 +85,46 @@ func TestDetectNotAGame(t *testing.T) {
 		t.Fatalf("Detect = %v, want no-game error", err)
 	}
 }
+
+// slotWord is the 32-byte storage word holding a reinitializer counter.
+func slotWord(version uint64) common.Hash {
+	return common.BigToHash(new(big.Int).SetUint64(version))
+}
+
+func TestDetectReadsReinitializerCounter(t *testing.T) {
+	// No call stubs at all: the version must come from the storage slot
+	// alone, which is how an auction-less V4 — selector-identical to V3 —
+	// is still named V4.
+	for want, counter := range map[Version]uint64{V4: 4, V3: 3, V2: 2, V1: 1} {
+		chain := testchain.New(t)
+		chain.EnsureBlock(1)
+		chain.RegisterStorage(gameAddr, initializableStorageSlot, slotWord(counter))
+		v, err := Detect(ethtx.CallOpts(), gameAddr, dialChain(t, chain))
+		if err != nil || v != want {
+			t.Fatalf("Detect with counter %d = %v, %v; want %v, nil", counter, v, err, want)
+		}
+	}
+}
+
+func TestDetectFallsBackWhenCounterAbsent(t *testing.T) {
+	// The initializable slot reads zero (pre-OZ5 layout): selector probing
+	// must still name the version. newGameChain registers no storage.
+	chain, stub := newGameChain(t)
+	stub.Return("cstBidPriceDeclineMultiplier", big.NewInt(1))
+	v, err := Detect(ethtx.CallOpts(), gameAddr, dialChain(t, chain))
+	if err != nil || v != V3 {
+		t.Fatalf("Detect = %v, %v; want V3 via probing, nil", v, err)
+	}
+}
+
+func TestDetectIgnoresImplausibleCounter(t *testing.T) {
+	// A word larger than any version (e.g. unrelated data in the slot)
+	// must not be trusted; probing decides.
+	chain, stub := newGameChain(t)
+	chain.RegisterStorage(gameAddr, initializableStorageSlot, slotWord(1000))
+	stub.Return("cstDutchAuctionDuration", big.NewInt(1800))
+	v, err := Detect(ethtx.CallOpts(), gameAddr, dialChain(t, chain))
+	if err != nil || v != V2 {
+		t.Fatalf("Detect = %v, %v; want V2 via probing, nil", v, err)
+	}
+}

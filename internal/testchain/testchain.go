@@ -100,6 +100,10 @@ type Chain struct {
 
 	calls map[common.Address]CallHandler
 
+	// storage backs eth_getStorageAt: address -> slot -> value. Unset slots
+	// read as the zero word, like an untouched slot on a real chain.
+	storage map[common.Address]map[common.Hash]common.Hash
+
 	// Transaction-submission state (sendtx.go).
 	gasPrice       *big.Int
 	balances       map[common.Address]*big.Int
@@ -324,6 +328,36 @@ func (c *Chain) RegisterCall(to common.Address, handler CallHandler) {
 	c.calls[to] = handler
 }
 
+// RegisterStorage sets the value one eth_getStorageAt slot reads as.
+func (c *Chain) RegisterStorage(account common.Address, slot, value common.Hash) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.storage == nil {
+		c.storage = make(map[common.Address]map[common.Hash]common.Hash)
+	}
+	slots := c.storage[account]
+	if slots == nil {
+		slots = make(map[common.Hash]common.Hash)
+		c.storage[account] = slots
+	}
+	slots[slot] = value
+}
+
+// getStorageAt serves eth_getStorageAt from the registered slots.
+func (c *Chain) getStorageAt(params []json.RawMessage) (any, error) {
+	if len(params) < 2 {
+		return nil, fmt.Errorf("eth_getStorageAt: want at least 2 params, got %d", len(params))
+	}
+	var account, slot string
+	if err := json.Unmarshal(params[0], &account); err != nil {
+		return nil, fmt.Errorf("eth_getStorageAt: account: %w", err)
+	}
+	if err := json.Unmarshal(params[1], &slot); err != nil {
+		return nil, fmt.Errorf("eth_getStorageAt: slot: %w", err)
+	}
+	return c.storage[common.HexToAddress(account)][common.HexToHash(slot)].Hex(), nil
+}
+
 // rpcFailure is one scheduled per-method failure: skip calls pass through
 // before the failing one.
 type rpcFailure struct {
@@ -435,6 +469,8 @@ func (c *Chain) dispatch(req rpcRequest) (any, error) {
 		return c.getBalance(req.Params)
 	case "eth_getCode":
 		return "0x", nil
+	case "eth_getStorageAt":
+		return c.getStorageAt(req.Params)
 	case "eth_gasPrice":
 		return "0x" + c.gasPriceLocked().Text(16), nil
 	case "eth_getTransactionCount":
