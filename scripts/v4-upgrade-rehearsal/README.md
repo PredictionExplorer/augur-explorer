@@ -9,7 +9,7 @@ development deployment) and of `cmd/cgctl/dev-scripts/fork-v3-rehearsal.sh`
 What the rehearsal does, in mainnet order:
 
 1. **Stage 1** (`rehearsal.bash` → `rehearsal-stage1-deploy-v3.js`): fresh
-   Hardhat node on port **8547** (the regular playground on 8545 is untouched);
+   Hardhat node on port **8545** (the regular playground on 8545 is untouched);
    deploys V1 from the Cosmic-Signature repo's `codebase-snapshots` artifacts,
    completes round 0 (bid + main-prize claim), upgrades the proxy to V2 then V3
    (each `reinitialize`), activates round 1. The game is then exactly where
@@ -35,7 +35,7 @@ What the rehearsal does, in mainnet order:
   `npm ci` done and these scripts copied into its `scripts/` folder.
 - Rehearsal-only edits to that worktree's `hardhat.config.js`,
   `hardhat_on_localhost` entry:
-  `url: "http://localhost:8547/"`, `initialDate: "2017-01-01"`
+  `url: "http://localhost:8545/"`, `initialDate: "2017-01-01"`
   (`loadFixtureDeployContractsForTesting` warps the chain 10 years past it),
   `gas: 30_000_000` (asserted by `hackPrepareHardhatCoverageOnceIfNeeded`).
 - `npx hardhat compile` once, with the runner env (next item).
@@ -56,12 +56,12 @@ db/db-recreate.sh | psql -q -U cosmicgame -h 127.0.0.1 -d cosmicgame_rehearsal
 # INSERT INTO cg_contracts (...) VALUES (<report addresses>, implementation_addr = V3 impl);
 
 # Second ETL + apiserver (built from the current backend tree)
-RPC_URL=http://127.0.0.1:8547 PGSQL_HOST=127.0.0.1:5432 PGSQL_USERNAME=cosmicgame \
+RPC_URL=http://127.0.0.1:8545 PGSQL_HOST=127.0.0.1:5432 PGSQL_USERNAME=cosmicgame \
   PGSQL_PASSWORD=cosmicgamedb PGSQL_DATABASE=cosmicgame_rehearsal ./cg-etl
 #   ... same env plus HTTP_PORT=9092 for ./apiserver
 
 # Frontend (Cosmic-Signature-frontend; app pins npm, not pnpm)
-. ~/configs/cosmic-front-rehearsal.env   # RPC 8547, API 9092, mechanics version 3
+. ~/configs/cosmic-front-rehearsal.env   # RPC 8545, API 9092, mechanics version 3
 npm run dev -- -p 4700
 ```
 

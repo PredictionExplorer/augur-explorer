@@ -8,7 +8,7 @@
 # the V4 branch (origin/20261109_v4 or later) whose hardhat.config.js
 # `hardhat_on_localhost` entry has the rehearsal-only edits:
 #
-#   url: "http://localhost:8547/", initialDate: "2017-01-01", gas: 30_000_000,
+#   url: "http://localhost:8545/", initialDate: "2017-01-01", gas: 30_000_000,
 #
 # After stage 1, wire up the observers (fresh DB + second ETL/apiserver +
 # frontend; see the report file for addresses), play with the V3 game, then run
@@ -27,7 +27,7 @@ ScriptDirPath="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RepoDirPath="$(dirname "${ScriptDirPath}")"
 cd "${RepoDirPath}" || exit 1
 
-RehearsalPort="${REHEARSAL_PORT:-8547}"
+RehearsalPort="${REHEARSAL_PORT:-8545}"
 NodeLogFilePath="${REHEARSAL_NODE_LOG:-/tmp/rehearsal-node.log}"
 
 # A fresh TMPDIR per deployment: the OpenZeppelin upgrades manifest in there must
