@@ -14,9 +14,9 @@ What the rehearsal does, in mainnet order:
    completes round 0 (bid + main-prize claim), upgrades the proxy to V2 then V3
    (each `reinitialize`), activates round 1. The game is then exactly where
    mainnet will be on upgrade day: live on V3 with history behind it.
-2. **Observers**: a fresh `cosmicgame_rehearsal` DB + a second cg-etl +
-   apiserver (port 9092) + the frontend (port 4700) are pointed at the
-   rehearsal chain (see below).
+2. **Observers**: the regular local `cosmicgame` DB is wiped and re-created,
+   and the usual cg-etl + apiserver + frontend are pointed at the rehearsal
+   chain (see below).
 3. **Stage 2** (`rehearsal-stage2-upgrade-v4.js`): requires a bid-less round
    (claim first otherwise); defers round activation (maintenance window),
    upgrades the proxy to `CosmicSignatureGameV4` with `call: "reinitialize"`
@@ -47,22 +47,22 @@ What the rehearsal does, in mainnet order:
 
 ## Backend + frontend wiring
 
-```bash
-# DB (drop + schema + contract registry; addresses from scripts/rehearsal-report.json)
-psql -U cosmicgame -h 127.0.0.1 -d postgres \
-  -c "DROP DATABASE IF EXISTS cosmicgame_rehearsal;" \
-  -c "CREATE DATABASE cosmicgame_rehearsal OWNER cosmicgame;"
-db/db-recreate.sh | psql -q -U cosmicgame -h 127.0.0.1 -d cosmicgame_rehearsal
-# INSERT INTO cg_contracts (...) VALUES (<report addresses>, implementation_addr = V3 impl);
+Uses the regular local setup: the `cosmicgame` user's default database
+(`cosmicgame`), the usual ETL/apiserver env, the usual frontend config.
+Stop the ETL and apiserver first — then, as the `cosmicgame` user:
 
-# Second ETL + apiserver (built from the current backend tree)
-RPC_URL=http://127.0.0.1:8545 PGSQL_HOST=127.0.0.1:5432 PGSQL_USERNAME=cosmicgame \
-  PGSQL_PASSWORD=cosmicgamedb PGSQL_DATABASE=cosmicgame_rehearsal ./cg-etl
-#   ... same env plus HTTP_PORT=9092 for ./apiserver
+```bash
+# DB: wipe + recreate the schema in the default database, register the contracts
+cd backend-v4/db && ./db-recreate.sh | psql -q
+psql < ../scripts/v4-upgrade-rehearsal/register-contracts.sql
+
+# ETL + apiserver: the standard local env (RPC_URL=http://127.0.0.1:8545,
+# PGSQL_DATABASE=cosmicgame, HTTP_PORT=9090), started the usual way.
+# Keep the ETL terminal visible during stage 2.
 
 # Frontend (Cosmic-Signature-frontend; app pins npm, not pnpm)
-. ~/configs/cosmic-front-rehearsal.env   # RPC 8545, API 9092, mechanics version 3
-npm run dev -- -p 4700
+. ~/configs/cosmic-front-local.env   # RPC 8545, API 9090, mechanics version 3
+npm run dev
 ```
 
 ## What to verify after stage 2
