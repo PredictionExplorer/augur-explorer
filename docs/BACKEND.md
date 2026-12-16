@@ -189,6 +189,20 @@ Tables prefixed with `cg_adm_*` track configuration changes:
   `cg_live_state_updates`; startup contract sync only reports drift and never
   fabricates `evt_log` rows.
 
+#### Art Auction Tables (V4)
+
+Migration 00040 adds one table per V4 art-auction event — the game proxy's
+wiring events (`cg_art_auction_configured`, `cg_adm_art_auction_opening_bid`,
+`cg_art_auction_nfts_minted`, `cg_chaos_zero_cycle_funded`) and the full
+event set of the non-upgradeable `CosmicSignatureArtAuction` contract
+(`cg_art_auction_batch`, `cg_art_auction_bid`,
+`cg_art_auction_refund_credited`, `cg_art_auction_refund_withdrawn`,
+`cg_art_auction_settled`, `cg_art_auction_nft_delivered`,
+`cg_art_auction_proceeds`, `cg_art_auction_surplus`). No trigger-maintained
+aggregates by design. See [art-auction.md](art-auction.md) for the module's
+full event→table mapping, the dynamic contract watching and the validator
+coverage.
+
 ### 3. RandomWalk Schema
 
 RandomWalk NFT/ranking tables plus the shared marketplace event ledger.
@@ -347,6 +361,11 @@ Events are identified by the first 4 bytes of `keccak256(event_signature)`.
 | `Approval` / `ApprovalForAll` (CosmicSignatureNft) | `cg_nft_approval`, `cg_nft_approval_for_all` | ERC721 approvals |
 | `Approval` / `DelegateChanged` / `DelegateVotesChanged` / `EIP712DomainChanged` (CosmicSignatureToken) | `cg_token_approval`, `cg_token_delegate_changed`, `cg_token_delegate_votes_changed`, `cg_eip712_domain_changed` | ERC20 allowance, Votes delegation, permit domain |
 | `ProposalCreated` / `ProposalQueued` / `ProposalExecuted` / `ProposalCanceled` / `VoteCast` / `VoteCastWithParams` / `ProposalThresholdSet` / `VotingDelaySet` / `VotingPeriodSet` / `QuorumNumeratorUpdated` / `EIP712DomainChanged` (CosmicSignatureDao) | `cg_dao_proposal_created`, `cg_dao_proposal_state`, `cg_dao_vote_cast`, `cg_dao_setting_changed`, `cg_eip712_domain_changed` | Governor lifecycle, votes and settings |
+
+The V4 art-auction module adds twelve more events (four emitted by the game
+proxy, eight by the `CosmicSignatureArtAuction` contract), each stored in its
+own `cg_art_auction_*` / `cg_chaos_zero_cycle_funded` table — the complete
+mapping is in [art-auction.md](art-auction.md).
 
 Every event declared in the ABI of every deployed contract has a handler
 admitting that contract; `TestEveryABIEventHasHandler` (both indexer packages)
@@ -515,6 +534,15 @@ PGSQL_USERNAME, PGSQL_PASSWORD, PGSQL_DATABASE, PGSQL_HOST
 | `GET /api/cosmicgame/staking/cst/rewards/global` | Global staking rewards |
 | `GET /api/cosmicgame/staking/cst/rewards/to_claim/by_user/:user_addr` | User's claimable rewards |
 | `GET /api/cosmicgame/staking/rwalk/staked_tokens/all` | All staked RWalk tokens |
+
+#### Art Auction (V4)
+
+16 routes under `/api/cosmicgame/art_auction/`: paginated lists over every
+auction event table plus the derived `lot/info/:nft_id`,
+`user/info/:user_addr` and `bid/info/:evtlog_id` summaries. Added after the
+v1 freeze, so (like ChaosZero) they are exempt from the v1 deprecation
+headers. Full inventory in [openapi.yaml](openapi.yaml) and
+[art-auction.md](art-auction.md).
 
 #### RandomWalk API
 

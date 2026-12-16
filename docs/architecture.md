@@ -6,8 +6,9 @@ data flows, and where each concern lives in the repository.
 ## System overview
 
 The backend indexes two families of smart contracts on Arbitrum —
-**CosmicGame** (a round-based bidding game with V1/V2/V3 mechanics, prizes,
-raffles, staking, charity and Cosmic Signature marketplace views) and
+**CosmicGame** (a round-based bidding game with V1–V4 mechanics, prizes,
+raffles, staking, charity, Cosmic Signature marketplace views and the V4
+art-auction module — see [art-auction.md](art-auction.md)) and
 **RandomWalk** (an NFT collection with a multi-collection marketplace and
 community ranking) — into PostgreSQL, and serves that data through a JSON
 API.
@@ -57,7 +58,12 @@ flowchart LR
    event-less `championDurations(round)` snapshot. V3.1 additionally indexes
    every historic `PrizesWallet` contract, reads the consolidated
    `roundStats()` getter in place of the removed per-round getters, and
-   decodes the DAO governance admin events. Evented configuration is
+   decodes the DAO governance admin events. V4 adds the art-auction module:
+   the game proxy announces each (non-upgradeable) auction contract via
+   `ArtAuctionConfigured`, and the ETL grows its watched-address set from
+   those announcements at runtime, with announcement-window backfill and a
+   startup recovery pass — see [art-auction.md](art-auction.md). Evented
+   configuration is
    audited read-only against chain state, while event-less observations live
    in `cg_live_state_updates` rather than synthetic event rows. All of
    a block's writes — rows, domain writes and the processing watermark —
@@ -160,13 +166,15 @@ Everything lives in one PostgreSQL database (default schema `public`):
 
 - **Layer-1 tables** (`block`, `address`, `transaction`, `evt_log`,
   `evt_topic`) store raw chain data with RLP payloads for replay/verification.
-- **CosmicGame tables** (`cg_*`) hold decoded V1/V2/V3 events,
+- **CosmicGame tables** (`cg_*`) hold decoded V1–V4 events,
   trigger-managed aggregates, normalized `cg_bid_reward` shares and the
   event-less `cg_live_state_updates` audit. Later migrations add the V3.1
   CST decline multiplier (00029/00030/00032), previously missing event
   tables (00031), event-audit gap fixes (00034), ingested art traits
-  (`cg_token_traits`, 00036, ADR-0011) and the chat revision bookkeeping
-  with its triggers (`cg_chat_revision`, 00037–00038).
+  (`cg_token_traits`, 00036, ADR-0011), the chat revision bookkeeping
+  with its triggers (`cg_chat_revision`, 00037–00038), the ChaosZero schema
+  (00039) and the V4 art-auction and ChaosZero-funding event tables
+  (00040, one table per event — see [art-auction.md](art-auction.md)).
 - **RandomWalk tables** (`rw_*`) hold mints, the shared multi-collection
   marketplace activity used by both NFT APIs, the Elo-style ranking
   state and the inherited OpenZeppelin ERC-721 events (00035).
