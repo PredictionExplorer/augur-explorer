@@ -37,6 +37,8 @@ const prizeClaimsSelect = `SELECT
 			s.total_raffle_nfts,
 			s.endurance_champion_duration,
 			s.chrono_warrior_duration,
+			s.total_cst_in_bids/1e18,
+			s.total_eth_in_bids/1e18,
 			d.donation_amount,
 			d.donation_amount/1e18 AS amount_eth,
 			d.charity_addr,
@@ -128,6 +130,8 @@ func scanPrizeClaimRow(rows pgx.Rows, rec *cgmodel.CGRoundRec) error {
 		&rec.RoundStats.TotalRaffleNFTs,
 		&rec.RoundStats.EnduranceChampionDuration,
 		&rec.RoundStats.ChronoWarriorDuration,
+		&rec.RoundStats.TotalCstInBidsEth,
+		&rec.RoundStats.TotalEthInBidsEth,
 		&nullCharityAmount,
 		&nullCharityAmountEth,
 		&nullCharityAddr,
@@ -216,6 +220,7 @@ func scanPrizeClaimRow(rows pgx.Rows, rec *cgmodel.CGRoundRec) error {
 		rec.CharityDeposit.CharityAddress = nullCharityAddr.String
 	}
 	applyStakingDeposit(&rec.StakingDeposit, nullDepAmount, nullDepAmountEth, nullDepAmountPerTok, nullDepAmountPerTokenEth, nullDepDepositNum, nullNumStakedNfts)
+	rec.RoundStats.RoundNum = int64(rec.RoundNum)
 	return fillMainPrizeNFTIDs(&rec.MainPrize)
 }
 
@@ -380,7 +385,9 @@ func (r *Repo) RoundInfo(ctx context.Context, roundNum int64) (cgmodel.CGRoundRe
 			s.round_end_time,
 			s.round_duration_seconds,
 			s.endurance_champion_duration,
-			s.chrono_warrior_duration
+			s.chrono_warrior_duration,
+			s.total_cst_in_bids/1e18,
+			s.total_eth_in_bids/1e18
 		FROM cg_prize_claim p
 			LEFT JOIN transaction t ON t.id=tx_id
 			LEFT JOIN address wa ON p.winner_aid=wa.address_id
@@ -481,10 +488,13 @@ func (r *Repo) RoundInfo(ctx context.Context, roundNum int64) (cgmodel.CGRoundRe
 		&nullRoundDuration,
 		&rec.RoundStats.EnduranceChampionDuration,
 		&rec.RoundStats.ChronoWarriorDuration,
+		&rec.RoundStats.TotalCstInBidsEth,
+		&rec.RoundStats.TotalEthInBidsEth,
 	)
 	if err != nil {
 		return rec, store.WrapError(op, err)
 	}
+	rec.RoundStats.RoundNum = int64(rec.RoundNum)
 	if nullSeed.Valid {
 		rec.MainPrize.Seed = nullSeed.String
 	} else {

@@ -55,7 +55,7 @@
     "NftTokenId": 0
   },
   "RoundStats": {
-    "RoundNum": 0,
+    "RoundNum": 1,
     "TotalBids": 2,
     "TotalDonatedNFTs": 0,
     "NumERC20Donations": 0,
@@ -66,7 +66,7 @@
     "TotalDonatedAmount": "0",
     "TotalDonatedAmountEth": 0,
     "TotalCstInBidsEth": 0,
-    "TotalEthInBidsEth": 0,
+    "TotalEthInBidsEth": 0.21,
     "ParamWindowStartTime": "2026-01-01T00:16:40Z",
     "ActivationTime": 1767227400,
     "DelayDurationBeforeRoundActivation": 0,
