@@ -35,9 +35,12 @@ What the rehearsal does, in mainnet order:
   `npm ci` done and these scripts copied into its `scripts/` folder.
 - Rehearsal-only edits to that worktree's `hardhat.config.js`,
   `hardhat_on_localhost` entry:
-  `url: "http://localhost:8545/"`, `initialDate: "2017-01-01"`
+  `url: "http://localhost:8545/"` (already the default from upstream commit
+  `692ad7d1` on; only older pins need the edit), `initialDate: "2017-01-01"`
   (`loadFixtureDeployContractsForTesting` warps the chain 10 years past it),
   `gas: 30_000_000` (asserted by `hackPrepareHardhatCoverageOnceIfNeeded`).
+  Stage 1 handles the upstream rename of `src/CodebaseSnapshotTestHelpers.js`
+  to `CodebaseSnapshotTestingHelpers.js` (commit `57a6f817`) automatically.
 - `npx hardhat compile` once, with the runner env (next item).
 - Every hardhat invocation needs the runner env:
   `HARDHAT_MODE_CODE=2 ENABLE_HARDHAT_PREPROCESSOR=true ENABLE_ASSERTS=true ENABLE_SMTCHECKER=1`.

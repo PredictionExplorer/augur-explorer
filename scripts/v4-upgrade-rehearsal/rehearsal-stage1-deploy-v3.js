@@ -30,11 +30,24 @@
 const nodeFs = require("node:fs");
 const nodePath = require("node:path");
 const hre = require("hardhat");
+
+// Renamed upstream at commit 57a6f817 ("Renamed a file. Id=202612298"); support
+// worktrees pinned on either side of the rename.
+function requireCodebaseSnapshotHelpers() {
+	for (const name_ of ["CodebaseSnapshotTestingHelpers.js", "CodebaseSnapshotTestHelpers.js"]) {
+		const path_ = nodePath.join(__dirname, "..", "src", name_);
+		if (nodeFs.existsSync(path_)) {
+			return require(path_);
+		}
+	}
+	throw new Error("codebase-snapshot helpers module not found under src/");
+}
+
 const {
 	COSMIC_SIGNATURE_GAME_V2_SNAPSHOT_INDEX,
 	COSMIC_SIGNATURE_GAME_V3_SNAPSHOT_INDEX,
 	withCodebaseSnapshotArtifacts,
-} = require("../src/CodebaseSnapshotTestHelpers.js");
+} = requireCodebaseSnapshotHelpers();
 const { loadFixtureDeployContractsForTesting } = require("../src/ContractTestingHelpers.js");
 const { completeRoundZero } = require("../test/src/GameV2UpgradeTestHelpers.js");
 const { waitForTransactionReceipt } = require("../src/Helpers.js");
