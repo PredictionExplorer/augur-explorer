@@ -12,6 +12,7 @@
     "CharityWalletAddr": "0x6000000000000000000000000000000000000006",
     "ChronoWarriorPercentage": 7,
     "ContractAddrs": {
+      "ArtAuctionAddr": "",
       "CharityWalletAddr": "0x6000000000000000000000000000000000000006",
       "CosmicDaoAddr": "0x5000000000000000000000000000000000000005",
       "CosmicGameAddr": "0x2000000000000000000000000000000000000002",

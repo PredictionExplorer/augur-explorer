@@ -418,6 +418,57 @@ var parityCases = map[string][]parityCase{
 		{path: "/api/cosmicgame/system/admin_events/5001/5100"},
 	},
 
+	// --- CosmicGame: V4 art auction (no seed data yet: these freeze the
+	// empty-state responses; real lot fixtures arrive with the auction work) ---
+	"/api/cosmicgame/art_auction/batches/list/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/batches/list/0/10"},
+	},
+	"/api/cosmicgame/art_auction/bids/list/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/bids/list/0/10"},
+	},
+	"/api/cosmicgame/art_auction/bids/by_nft/{nft_id}": {
+		{path: "/api/cosmicgame/art_auction/bids/by_nft/0"},
+	},
+	"/api/cosmicgame/art_auction/bid/info/{evtlog_id}": {
+		{path: "/api/cosmicgame/art_auction/bid/info/1"},
+	},
+	"/api/cosmicgame/art_auction/bids/by_user/{user_addr}/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/bids/by_user/" + addrCarol + "/0/10"},
+	},
+	"/api/cosmicgame/art_auction/settlements/list/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/settlements/list/0/10"},
+	},
+	"/api/cosmicgame/art_auction/deliveries/list/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/deliveries/list/0/10"},
+	},
+	"/api/cosmicgame/art_auction/refunds/credited/list/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/refunds/credited/list/0/10"},
+	},
+	"/api/cosmicgame/art_auction/refunds/credited/by_user/{user_addr}/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/refunds/credited/by_user/" + addrCarol + "/0/10"},
+	},
+	"/api/cosmicgame/art_auction/refunds/withdrawn/list/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/refunds/withdrawn/list/0/10"},
+	},
+	"/api/cosmicgame/art_auction/proceeds/list/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/proceeds/list/0/10"},
+	},
+	"/api/cosmicgame/art_auction/minted/list/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/minted/list/0/10"},
+	},
+	"/api/cosmicgame/art_auction/configured/list/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/configured/list/0/10"},
+	},
+	"/api/cosmicgame/art_auction/surplus/list/{offset}/{limit}": {
+		{path: "/api/cosmicgame/art_auction/surplus/list/0/10"},
+	},
+	"/api/cosmicgame/art_auction/lot/info/{nft_id}": {
+		{path: "/api/cosmicgame/art_auction/lot/info/0"},
+	},
+	"/api/cosmicgame/art_auction/user/info/{user_addr}": {
+		{path: "/api/cosmicgame/art_auction/user/info/" + addrCarol},
+	},
+
 	// --- RandomWalk -----------------------------------------------------------------------------------------
 	"/api/randomwalk/current_offers/{order_by}": {{path: "/api/randomwalk/current_offers/0"}},
 	"/api/randomwalk/floor_price":               {{path: "/api/randomwalk/floor_price"}},

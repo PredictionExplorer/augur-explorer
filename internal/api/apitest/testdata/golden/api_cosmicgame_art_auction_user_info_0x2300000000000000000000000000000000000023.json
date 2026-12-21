@@ -1,0 +1,28 @@
+{
+  "status": 200,
+  "contentType": "application/json",
+  "body": {
+    "UserInfo": {
+      "NumBids": 0,
+      "NumDelivered": 0,
+      "NumLotsBid": 0,
+      "NumLotsLeading": 0,
+      "NumLotsWon": 0,
+      "NumRefundsCredited": 0,
+      "NumRefundsWithdrawn": 0,
+      "RefundBalance": "0",
+      "RefundBalanceEth": 0,
+      "RefundsCreditedTotal": "0",
+      "RefundsCreditedTotalEth": 0,
+      "RefundsWithdrawnTotal": "0",
+      "RefundsWithdrawnTotalEth": 0,
+      "TotalEthPaid": "0",
+      "TotalEthPaidEth": 0,
+      "UserAddr": "0x2300000000000000000000000000000000000023",
+      "WinningsTotal": "0",
+      "WinningsTotalEth": 0
+    },
+    "error": "",
+    "status": 1
+  }
+}
