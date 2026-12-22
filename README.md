@@ -19,7 +19,7 @@ operational tooling around the core.
 - **ChaosZero**: a CST-denominated prediction market — eight independent
   yes/no questions per round, ERC-1155 outcome positions, per-round
   settlement with a payout vault, and (from V4) a per-cycle CST funding
-  stream from the game.
+  stream from the game ([docs/chaoszero.md](docs/chaoszero.md)).
 
 ## Architecture
 

@@ -5,13 +5,14 @@ data flows, and where each concern lives in the repository.
 
 ## System overview
 
-The backend indexes two families of smart contracts on Arbitrum —
+The backend indexes three families of smart contracts on Arbitrum —
 **CosmicGame** (a round-based bidding game with V1–V4 mechanics, prizes,
 raffles, staking, charity, Cosmic Signature marketplace views and the V4
-art-auction module — see [art-auction.md](art-auction.md)) and
-**RandomWalk** (an NFT collection with a multi-collection marketplace and
-community ranking) — into PostgreSQL, and serves that data through a JSON
-API.
+art-auction module — see [art-auction.md](art-auction.md)), **RandomWalk**
+(an NFT collection with a multi-collection marketplace and community
+ranking) and **ChaosZero** (a CST-denominated prediction market — see
+[chaoszero.md](chaoszero.md)) — into PostgreSQL, and serves that data
+through a JSON API.
 
 ```mermaid
 flowchart LR
@@ -21,9 +22,10 @@ flowchart LR
     subgraph indexers [Indexers]
         cgetl[cg-etl]
         rwetl[rw-etl]
+        czetl[cz-etl]
     end
     subgraph storage [PostgreSQL]
-        db[(layer1 + cg_* + rw_* tables)]
+        db[(layer1 + cg_* + rw_* + cz_* tables)]
     end
     subgraph serving [Serving]
         api[apiserver]
@@ -36,6 +38,7 @@ flowchart LR
     end
     rpc --> cgetl --> db
     rpc --> rwetl --> db
+    rpc --> czetl --> db
     db --> api --> fe
     api --> apx
     db --> bots
@@ -44,15 +47,16 @@ flowchart LR
 
 ## Data flow
 
-1. **Ingest.** `cg-etl` and `rw-etl` are thin configurations of the shared
-   indexing engine (`internal/indexer`), which polls the chain head and
-   fetches contract logs in adaptive batches via `eth_getLogs`. Each log's
-   block and transaction are persisted (`block`, `transaction`, `evt_log`
-   with the raw RLP), chain reorganizations are detected via block-hash
-   checks and rolled back, then the event is dispatched through the typed
-   handler registry (`internal/indexer/cosmicgame`, `.../randomwalk`): a pure
-   decode step turns the log into a domain event, a store step writes it to
-   its domain table (`cg_bid`, `cg_prize_claim`, `rw_mint_evt`, ...).
+1. **Ingest.** `cg-etl`, `rw-etl` and `cz-etl` are thin configurations of
+   the shared indexing engine (`internal/indexer`), which polls the chain
+   head and fetches contract logs in adaptive batches via `eth_getLogs`.
+   Each log's block and transaction are persisted (`block`, `transaction`,
+   `evt_log` with the raw RLP), chain reorganizations are detected via
+   block-hash checks and rolled back, then the event is dispatched through
+   the typed handler registry (`internal/indexer/cosmicgame`,
+   `.../randomwalk`, `.../chaoszero`): a pure decode step turns the log into
+   a domain event, a store step writes it to its domain table (`cg_bid`,
+   `cg_prize_claim`, `rw_mint_evt`, `cz_trade`, ...).
    CosmicGame keeps both V2 and V3 event topics registered; V3 adds multi-NFT
    claims, normalized bid-reward shares and bounded recovery of the
    event-less `championDurations(round)` snapshot. V3.1 additionally indexes
@@ -62,9 +66,11 @@ flowchart LR
    the game proxy announces each (non-upgradeable) auction contract via
    `ArtAuctionConfigured`, and the ETL grows its watched-address set from
    those announcements at runtime, with announcement-window backfill and a
-   startup recovery pass — see [art-auction.md](art-auction.md). Evented
-   configuration is
-   audited read-only against chain state, while event-less observations live
+   startup recovery pass — see [art-auction.md](art-auction.md). ChaosZero's
+   contracts are immutable singletons, so `cz-etl` is the simplest wiring of
+   the same engine — fixed address set, no contract-parameter drift audit
+   (see [chaoszero.md](chaoszero.md)). Evented configuration is audited
+   read-only against chain state, while event-less observations live
    in `cg_live_state_updates` rather than synthetic event rows. All of
    a block's writes — rows, domain writes and the processing watermark —
    commit in one database transaction
@@ -104,18 +110,19 @@ flowchart LR
 |------|----------|
 | `cmd/apiserver` | JSON API server (net/http ServeMux via `internal/api/httpx`): routing, TLS, static assets, health, metrics |
 | `cmd/apiexplorer` | Developer dashboard web UI over the JSON API (listens on `APIEXPLORER_PORT`, default 9091; upstream `API_BASE`, default `http://127.0.0.1:9090`) |
-| `cmd/cg-etl`, `cmd/rw-etl` | Chain indexers, one per contract family |
+| `cmd/cg-etl`, `cmd/rw-etl`, `cmd/cz-etl` | Chain indexers, one per contract family |
+| `cmd/czmigratecheck` | Applies every goose migration to a scratch database (`CZCHECK_DSN`) to validate new migrations; `CZCHECK_INSERTS=1` also exercises the ChaosZero insert shapes |
 | `cmd/notibot` | Discord/Twitter mint & trade notifications (thin wiring of `internal/notify/rwbot`, shared with `rwctl notify-bot`) |
 | `cmd/freezer-scan`, `cmd/freezer-verify` | Geth freezer-file reader for historical backfill (scan pipeline in `internal/freezer/scan`, DB comparison in `internal/freezer/verify`) |
 | `cmd/imggen-monitor` | Verifies/regenerates NFT image+video artifacts (engine in `internal/ops/imggen`) |
 | `cmd/srvmonitor`, `cmd/loganomaly`, `cmd/rwalk-alarm` | Ops monitoring daemons (engines in `internal/srvmonitor` and `internal/notify/urlalarm`) |
 | `cmd/cgctl`, `cmd/rwctl`, `cmd/opsctl` | Thin operator CLI wiring (contract interaction, social tools, data ops) |
 | `cmd/covergate` | Coverage-policy gate (ADR-0006) for Go coverage profiles (engine in `internal/covergate`) |
-| `internal/api` | HTTP stack: frozen v1 handlers, generated/injected `v2`, `httpx` router, `faq` proxy, shared middleware |
-| `internal/store` | pgx-native database layer: pool-owning `Store`, `cosmicgame`/`randomwalk` repos and collection-scoped shared `marketplace` reads (ADR-0002) |
+| `internal/api` | HTTP stack: frozen v1 handlers, generated/injected `v2`, the `chaoszero` module, `httpx` router, `faq` proxy, shared middleware |
+| `internal/store` | pgx-native database layer: pool-owning `Store`, `cosmicgame`/`randomwalk`/`chaoszero` repos and collection-scoped shared `marketplace` reads (ADR-0002) |
 | `internal/indexer` | Shared indexing engine: polling loop, batch/retry policy, block ops, chain-split handling, backfill, ETL metrics; typed event-handler registry plus reusable adaptive `logscan` ranges |
 | `internal/ops` | Context-aware engines behind `opsctl`: archive, assets, CST scan, DB verification, API smoke testing and transaction backups (the chain-vs-database audit `opsctl validate-chain` is wired directly in `cmd/opsctl`) |
-| `internal/model` | Domain types and API response structs (`cosmicgame`, `randomwalk`) |
+| `internal/model` | Domain types and API response structs (`cosmicgame`, `randomwalk`, `chaoszero`) |
 | `internal/timefmt` | Human-readable calendar-duration rendering (frozen v1 formats) |
 | `internal/freezer` | Geth freezer/ancient store readers |
 | `internal/notify` | Twitter (`tweets`) and WhatsApp (`wanotif`) clients, the unified RandomWalk bot (`rwbot`) and the URL watchdog (`urlalarm`) |

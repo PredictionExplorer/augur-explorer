@@ -117,6 +117,13 @@ derived summaries computed per request:
   raised/outbid offers, refund credit, conclusion); the auction counterpart
   of `bid/info`.
 
+The custody lots also surface in the token-provenance endpoints: the v2
+token list/detail/traits responses and the v1 `cst/*` routes resolve a
+Cosmic Signature NFT's mint source by matching prize events, and tokens in
+an `ArtAuctionNftsMinted` range report the `artAuction` mint type
+(`CosmicSignatureMintType` in [openapi-v2.yaml](openapi-v2.yaml)) instead of
+a prize family.
+
 Although these paths live under the v1-style prefix, they are **not part of
 the frozen, deprecated v1 surface**: `internal/api/policy/deprecation.go`
 exempts `/api/cosmicgame/art_auction/` (like the ChaosZero module and the
@@ -159,5 +166,16 @@ proceeds, minted, surplus and the configured-contract history.
 upgrade on a local Hardhat node, including the `ArtAuctionConfigured`
 announcement path, the ETL's auto-watch/backfill and the version-slot
 detection (`internal/gamever`, which reads the ERC-7201 Initializable
-reinitializer counter from the proxy's storage). The handler and store
-layers are covered by the usual Go test suites against `internal/testdb`.
+reinitializer counter from the proxy's storage).
+
+The Go integration suites cover the module end to end against
+`internal/testdb`: `internal/testfixtures/seed/05_artauction.sql` seeds a
+full Section-K-clean auction lifecycle (batch, competing bids with a
+dethrone, refund credit and withdrawal, anti-snipe extension, settlement,
+delivery, proceeds, surplus, and the eight custody mints); the indexer tests
+replay that lifecycle through the production decode/store pipeline and
+exercise the watch-set growth and the backfill/recovery paths; the store and
+API-parity tests pin every query and route against golden files. The SQL
+validators themselves also run under the integration suite — a clean pass on
+the empty schema and on the fixture, plus mutation cases proving the
+Section K checks actually fire.

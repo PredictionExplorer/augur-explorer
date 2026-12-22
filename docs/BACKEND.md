@@ -1,6 +1,6 @@
 # RWCG Backend Documentation
 
-This document describes the backend architecture for the RWCG (RandomWalk + CosmicGame) platform, covering the database schema, ETL processes, contract-to-database mapping, and API layer.
+This document describes the backend architecture for the RWCG (RandomWalk + CosmicGame) platform, covering the database schema, ETL processes, contract-to-database mapping, and API layer. The same backend also hosts the **ChaosZero** prediction-market module (`cz_*` tables, `cmd/cz-etl`, `/api/chaoszero/`); its schema, event mapping and API are documented separately in [chaoszero.md](chaoszero.md) and only summarized here.
 
 ## Table of Contents
 
@@ -232,6 +232,18 @@ leakage.
 | `rw_user_stats` | User statistics | `user_aid`, `total_vol`, `total_profit` |
 | `rw_uranks` | User rankings | `aid`, `top_profit`, `top_trades`, `top_volume` |
 
+### 4. ChaosZero Schema
+
+Migration 00039 adds the `cz_*` tables: the one-row contract registry
+(`cz_contracts`) and ETL watermark (`cz_proc_status`), one table per
+`IndependentOutcomeMarket` event (`cz_round_initialized`, `cz_round_funded`,
+`cz_trade`, `cz_position_split`, `cz_positions_merged`, `cz_round_settled`,
+`cz_claim`, `cz_answers_observed`), the `OutcomeSettlementVault` events
+(`cz_cycle_escrowed`, `cz_paid`) and the inherited ERC-1155 events
+(`cz_position_transfer`, `cz_approval_for_all`). No trigger-maintained
+aggregates by design. See [chaoszero.md](chaoszero.md) for the full
+event→table mapping and the market mechanics.
+
 ### Key Relationships
 
 ```
@@ -239,7 +251,9 @@ evt_log (raw events)
     │
     ├──▶ cg_bid, cg_prize_claim, cg_mint_event, ... (CosmicGame events)
     │
-    └──▶ rw_new_offer, rw_mint_evt, rw_transfer, ... (RandomWalk events)
+    ├──▶ rw_new_offer, rw_mint_evt, rw_transfer, ... (RandomWalk events)
+    │
+    └──▶ cz_trade, cz_round_settled, cz_claim, ... (ChaosZero events)
 
 address (address registry)
     │
@@ -258,7 +272,7 @@ The ETL (Extract, Transform, Load) process synchronizes blockchain events to the
 ┌──────────────────────────────────────────────────────────────────┐
 │                        ETL Main Loop                              │
 ├──────────────────────────────────────────────────────────────────┤
-│  1. Get last processed block from cg_proc_status / rw_proc_status │
+│  1. Get last processed block (cg_/rw_/cz_proc_status watermark)   │
 │  2. Fetch current block number from blockchain                    │
 │  3. Calculate block range (adaptive batch sizing: 1K-1M blocks)   │
 │  4. Fetch events using eth_getLogs (FilterLogs)                   │
@@ -365,11 +379,15 @@ Events are identified by the first 4 bytes of `keccak256(event_signature)`.
 The V4 art-auction module adds twelve more events (four emitted by the game
 proxy, eight by the `CosmicSignatureArtAuction` contract), each stored in its
 own `cg_art_auction_*` / `cg_chaos_zero_cycle_funded` table — the complete
-mapping is in [art-auction.md](art-auction.md).
+mapping is in [art-auction.md](art-auction.md). The ChaosZero market and
+vault events map one-to-one onto the `cz_*` tables the same way — see
+[chaoszero.md](chaoszero.md).
 
 Every event declared in the ABI of every deployed contract has a handler
-admitting that contract; `TestEveryABIEventHasHandler` (both indexer packages)
-fails the build when a regenerated ABI adds one.
+admitting that contract; `TestEveryABIEventHasHandler` (the cosmicgame and
+randomwalk indexer packages) fails the build when a regenerated ABI adds
+one, and the ChaosZero registry is pinned the same way by
+`TestRegistryConstantsMatchABIEventIDs`.
 
 ### RandomWalk Event Mappings
 
@@ -556,6 +574,16 @@ headers. Full inventory in [openapi.yaml](openapi.yaml) and
 | `GET /api/randomwalk/statistics/by_token` | Token statistics |
 | `GET /api/randomwalk/user/info/:user_aid` | User information |
 
+#### ChaosZero API
+
+20 routes under `/api/chaoszero/`: the contract registry and global
+statistics, rounds (list and per-round detail with question odds), trades
+(global, by round, by user), the profit-ranked traders list, and paginated
+lists over the remaining event tables (funding, splits, merges, settlements,
+claims, answers, escrows, payouts, position transfers, approvals). Added
+after the v1 freeze and entirely outside the deprecated v1 surface. Full
+inventory in [openapi.yaml](openapi.yaml) and [chaoszero.md](chaoszero.md).
+
 ### Running the Web Server
 
 ```bash
@@ -589,17 +617,21 @@ sunset gates are met. The full environment-variable reference is
 .
 ├── contracts/              # Generated abigen contract bindings
 │   ├── cosmicgame/
-│   └── randomwalk/
+│   ├── randomwalk/
+│   └── chaoszero/
 ├── internal/store/         # Database layer
 │   ├── db.go               # Connection management
 │   ├── blockchain_insert.go # Raw event insertion
 │   ├── cosmicgame/         # CosmicGame queries
-│   └── randomwalk/         # RandomWalk queries
+│   ├── randomwalk/         # RandomWalk queries
+│   └── chaoszero/          # ChaosZero queries
 ├── internal/indexer/       # Shared indexing engine (polling loop, block ops, retries, metrics, handler registry)
 │   ├── cosmicgame/         # CosmicGame event handlers (decode/store pairs) + startup contract sync
-│   └── randomwalk/         # RandomWalk event handlers (decode/store pairs)
+│   ├── randomwalk/         # RandomWalk event handlers (decode/store pairs)
+│   └── chaoszero/          # ChaosZero event handlers (decode/store pairs)
 ├── cmd/cg-etl/             # CosmicGame indexer binary (pure wiring)
 ├── cmd/rw-etl/             # RandomWalk indexer binary (pure wiring)
+├── cmd/cz-etl/             # ChaosZero indexer binary (pure wiring)
 ├── db/migrations/          # goose schema migrations
 └── cmd/apiserver/          # Web API server
     └── (handlers in internal/api/)
