@@ -376,7 +376,8 @@ func (r *Repo) CosmicSignatureMintSource(ctx context.Context, tokenID int64) (Co
 			rnw.is_staker,
 			(endu.erc721_token_id IS NOT NULL),
 			(stel.erc721_token_id IS NOT NULL),
-			(cw.nft_id IS NOT NULL)
+			(cw.nft_id IS NOT NULL),
+			(aa.id IS NOT NULL)
 		FROM cg_mint_event m
 			LEFT JOIN cg_prize_claim pc
 				ON m.token_id>=pc.token_id AND m.token_id<pc.token_id+pc.num_cs_nfts
@@ -388,6 +389,9 @@ func (r *Repo) CosmicSignatureMintSource(ctx context.Context, tokenID int64) (Co
 				ON (stel.erc721_token_id=m.token_id AND stel.round_num=m.round_num)
 			LEFT JOIN cg_chrono_warrior_prize cw
 				ON (cw.nft_id=m.token_id AND cw.round_num=m.round_num)
+			LEFT JOIN cg_art_auction_nfts_minted aa
+				ON (m.token_id>=aa.first_nft_id AND m.token_id<aa.first_nft_id+aa.num_nfts
+					AND aa.round_num=m.round_num)
 		WHERE m.token_id=$1`
 
 	var (
@@ -397,14 +401,15 @@ func (r *Repo) CosmicSignatureMintSource(ctx context.Context, tokenID int64) (Co
 		isEndurance   bool
 		isLastCst     bool
 		isChrono      bool
+		isArtAuction  bool
 	)
 	err := r.q(ctx).QueryRow(ctx, query, tokenID).Scan(
-		&isMainPrize, &raffleIsRWalk, &raffleStaker, &isEndurance, &isLastCst, &isChrono,
+		&isMainPrize, &raffleIsRWalk, &raffleStaker, &isEndurance, &isLastCst, &isChrono, &isArtAuction,
 	)
 	if err != nil {
 		return "", store.WrapError(op, err)
 	}
-	source, err := deriveMintSource(tokenID, isMainPrize, raffleIsRWalk, raffleStaker, isEndurance, isLastCst, isChrono)
+	source, err := deriveMintSource(tokenID, isMainPrize, raffleIsRWalk, raffleStaker, isEndurance, isLastCst, isChrono, isArtAuction)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", op, err)
 	}

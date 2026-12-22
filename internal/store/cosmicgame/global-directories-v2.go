@@ -92,7 +92,10 @@ const globalTokenProjectionSQL = `
 		EXISTS(SELECT 1 FROM cg_lastcst_prize stel
 			WHERE stel.erc721_token_id=m.token_id AND stel.round_num=m.round_num),
 		EXISTS(SELECT 1 FROM cg_chrono_warrior_prize cw
-			WHERE cw.nft_id=m.token_id AND cw.round_num=m.round_num)`
+			WHERE cw.nft_id=m.token_id AND cw.round_num=m.round_num),
+		EXISTS(SELECT 1 FROM cg_art_auction_nfts_minted aa
+			WHERE m.token_id>=aa.first_nft_id AND m.token_id<aa.first_nft_id+aa.num_nfts
+			  AND aa.round_num=m.round_num)`
 
 // globalTokenSelectSQL is the directory page query; callers append
 // WHERE/ORDER BY/paging.
@@ -110,6 +113,7 @@ func scanGlobalToken(rows pgx.Rows, rec *GlobalTokenRecord) error {
 		isEndurance   bool
 		isLastCst     bool
 		isChrono      bool
+		isArtAuction  bool
 	)
 	if err := rows.Scan(
 		&rec.MintTx.EvtLogId,
@@ -132,12 +136,13 @@ func scanGlobalToken(rows pgx.Rows, rec *GlobalTokenRecord) error {
 		&isEndurance,
 		&isLastCst,
 		&isChrono,
+		&isArtAuction,
 	); err != nil {
 		return err
 	}
 
 	source, err := deriveMintSource(
-		rec.TokenID, isMainPrize, raffleIsRWalk, raffleStaker, isEndurance, isLastCst, isChrono)
+		rec.TokenID, isMainPrize, raffleIsRWalk, raffleStaker, isEndurance, isLastCst, isChrono, isArtAuction)
 	if err != nil {
 		return err
 	}
@@ -249,6 +254,7 @@ func (r *Repo) CosmicSignatureTokenDetailV2(
 		isEndurance   bool
 		isLastCst     bool
 		isChrono      bool
+		isArtAuction  bool
 		stakeActionID sql.NullInt64
 		stakerAid     sql.NullInt64
 		stakerAddr    sql.NullString
@@ -276,6 +282,7 @@ func (r *Repo) CosmicSignatureTokenDetailV2(
 		&isEndurance,
 		&isLastCst,
 		&isChrono,
+		&isArtAuction,
 		&stakeActionID,
 		&stakerAid,
 		&stakerAddr,
@@ -287,7 +294,7 @@ func (r *Repo) CosmicSignatureTokenDetailV2(
 	}
 
 	source, err := deriveMintSource(
-		rec.TokenID, isMainPrize, raffleIsRWalk, raffleStaker, isEndurance, isLastCst, isChrono)
+		rec.TokenID, isMainPrize, raffleIsRWalk, raffleStaker, isEndurance, isLastCst, isChrono, isArtAuction)
 	if err != nil {
 		return GlobalTokenDetailRecord{}, store.WrapError(op, err)
 	}

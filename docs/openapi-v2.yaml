@@ -5821,7 +5821,11 @@ components:
         meta:
           $ref: "#/components/schemas/PageMeta"
     CosmicSignatureMintType:
-      description: The prize source that minted a Cosmic Signature NFT.
+      description: |
+        The prize source that minted a Cosmic Signature NFT. `artAuction`
+        marks the V4 custody lots: tokens minted into the
+        CosmicSignatureArtAuction contract at claim time to be sold off lot
+        by lot.
       type: string
       enum:
         - mainPrize
@@ -5831,6 +5835,7 @@ components:
         - enduranceChampion
         - lastCstBidder
         - chronoWarrior
+        - artAuction
     UserCosmicSignatureToken:
       description: |
         One Cosmic Signature NFT the wallet currently owns, with its

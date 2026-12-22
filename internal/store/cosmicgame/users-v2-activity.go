@@ -27,6 +27,11 @@ const (
 	MintSourceEnduranceChampion  CosmicSignatureMintSource = "enduranceChampion"
 	MintSourceLastCstBidder      CosmicSignatureMintSource = "lastCstBidder"
 	MintSourceChronoWarriorPrize CosmicSignatureMintSource = "chronoWarrior"
+	// MintSourceArtAuction marks the V4 custody lots: each claim mints
+	// NFTS_PER_BATCH extra tokens into the CosmicSignatureArtAuction
+	// contract (announced by ArtAuctionNftsMinted) to be sold off lot by
+	// lot.
+	MintSourceArtAuction CosmicSignatureMintSource = "artAuction"
 )
 
 // UserTokenPageCursor identifies the last token returned by the ascending
@@ -90,7 +95,8 @@ func (r *Repo) UserCosmicSignatureTokensPage(
 			rnw.is_staker,
 			(endu.erc721_token_id IS NOT NULL),
 			(stel.erc721_token_id IS NOT NULL),
-			(cw.nft_id IS NOT NULL)
+			(cw.nft_id IS NOT NULL),
+			(aa.id IS NOT NULL)
 		FROM cg_mint_event m
 			LEFT JOIN transaction t ON t.id=m.tx_id
 			LEFT JOIN address wa ON wa.address_id=m.owner_aid
@@ -105,6 +111,9 @@ func (r *Repo) UserCosmicSignatureTokensPage(
 				ON (stel.erc721_token_id=m.token_id AND stel.round_num=m.round_num)
 			LEFT JOIN cg_chrono_warrior_prize cw
 				ON (cw.nft_id=m.token_id AND cw.round_num=m.round_num)
+			LEFT JOIN cg_art_auction_nfts_minted aa
+				ON (m.token_id>=aa.first_nft_id AND m.token_id<aa.first_nft_id+aa.num_nfts
+					AND aa.round_num=m.round_num)
 		WHERE m.cur_owner_aid=$1`
 	args := []any{userAid}
 	if after != nil {
@@ -134,6 +143,7 @@ func scanUserOwnedToken(rows pgx.Rows, rec *UserOwnedTokenRecord) error {
 		isEndurance   bool
 		isLastCst     bool
 		isChrono      bool
+		isArtAuction  bool
 	)
 	if err := rows.Scan(
 		&rec.MintTx.EvtLogId,
@@ -155,12 +165,13 @@ func scanUserOwnedToken(rows pgx.Rows, rec *UserOwnedTokenRecord) error {
 		&isEndurance,
 		&isLastCst,
 		&isChrono,
+		&isArtAuction,
 	); err != nil {
 		return err
 	}
 
 	source, err := deriveMintSource(
-		rec.TokenID, isMainPrize, raffleIsRWalk, raffleStaker, isEndurance, isLastCst, isChrono)
+		rec.TokenID, isMainPrize, raffleIsRWalk, raffleStaker, isEndurance, isLastCst, isChrono, isArtAuction)
 	if err != nil {
 		return err
 	}
@@ -175,7 +186,7 @@ func deriveMintSource(
 	tokenID int64,
 	isMainPrize bool,
 	raffleIsRWalk, raffleStaker sql.NullBool,
-	isEndurance, isLastCst, isChrono bool,
+	isEndurance, isLastCst, isChrono, isArtAuction bool,
 ) (CosmicSignatureMintSource, error) {
 	var sources []CosmicSignatureMintSource
 	if isMainPrize {
@@ -199,6 +210,9 @@ func deriveMintSource(
 	}
 	if isChrono {
 		sources = append(sources, MintSourceChronoWarriorPrize)
+	}
+	if isArtAuction {
+		sources = append(sources, MintSourceArtAuction)
 	}
 	if len(sources) != 1 {
 		return "", fmt.Errorf("token %d matches %d mint sources", tokenID, len(sources))

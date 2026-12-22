@@ -26,6 +26,8 @@ func mapCosmicSignatureMintType(source cgstore.CosmicSignatureMintSource) (Cosmi
 		return CosmicSignatureMintTypeLastCstBidder, nil
 	case cgstore.MintSourceChronoWarriorPrize:
 		return CosmicSignatureMintTypeChronoWarrior, nil
+	case cgstore.MintSourceArtAuction:
+		return CosmicSignatureMintTypeArtAuction, nil
 	default:
 		return "", fmt.Errorf("unknown mint source %q", source)
 	}
