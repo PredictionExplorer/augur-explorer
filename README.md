@@ -1,24 +1,31 @@
 # RWCG Backend
 
-Backend for **CosmicGame** and **RandomWalk** — two blockchain applications on
-Arbitrum. It indexes their smart-contract events into PostgreSQL and serves
-the data through a JSON API, with notification bots and operational tooling
-around the core.
+Backend for the **CosmicGame**, **RandomWalk** and **ChaosZero** blockchain
+applications on Arbitrum. It indexes their smart-contract events into
+PostgreSQL and serves the data through a JSON API, with notification bots and
+operational tooling around the core.
 
 - **CosmicGame** (cosmicsignature.com): a round-based bidding game — ETH/CST
-  bids on a Dutch auction, V1/V2/V3 mechanics, a main prize clock extended by
+  bids on a Dutch auction, V1–V4 mechanics, a main prize clock extended by
   each bid, raffles, special prizes (Endurance Champion, Chrono Warrior),
   multi-NFT minting, staking rewards, charity donations, and Cosmic Signature
-  views over the shared marketplace.
+  views over the shared marketplace. The V4 upgrade adds an art-auction
+  module — eight extra NFTs per round minted into a dedicated contract and
+  sold through anti-snipe English auctions
+  ([docs/art-auction.md](docs/art-auction.md)).
 - **RandomWalk** (randomwalknft.com): a generative NFT collection with a
   built-in marketplace, on-chain token naming, and an Elo-style community
   ranking game.
+- **ChaosZero**: a CST-denominated prediction market — eight independent
+  yes/no questions per round, ERC-1155 outcome positions, per-round
+  settlement with a payout vault, and (from V4) a per-cycle CST funding
+  stream from the game.
 
 ## Architecture
 
 ```
-Arbitrum RPC ──► cg-etl / rw-etl ──► PostgreSQL ──► apiserver ──► frontends
-                     (indexers)      (goose-managed)   (JSON API)
+Arbitrum RPC ──► cg-etl / rw-etl / cz-etl ──► PostgreSQL ──► apiserver ──► frontends
+                        (indexers)           (goose-managed)   (JSON API)
 ```
 
 See [docs/architecture.md](docs/architecture.md) for the full picture,
@@ -48,6 +55,7 @@ make build
 ./bin/apiserver               # JSON API on :8080
 ./bin/cg-etl                  # CosmicGame indexer
 ./bin/rw-etl                  # RandomWalk indexer
+./bin/cz-etl                  # ChaosZero indexer
 ```
 
 Optionally, everything in containers: `docker compose --profile etl up`.
@@ -56,10 +64,11 @@ Optionally, everything in containers: `docker compose --profile etl up`.
 
 | Path | Purpose |
 |------|---------|
-| `cmd/` | One directory per binary: `apiserver`, `cg-etl`, `rw-etl`, `notibot`, `freezer-scan`, `srvmonitor`, CLIs (`cgctl`, `rwctl`, `opsctl`), ... |
+| `cmd/` | One directory per binary: `apiserver`, `cg-etl`, `rw-etl`, `cz-etl`, `apiexplorer`, `notibot`, `freezer-scan`, `srvmonitor`, CLIs (`cgctl`, `rwctl`, `opsctl`), ... |
 | `internal/` | Shared packages: `api` (handlers), `store` (database + collection-scoped marketplace), `indexer`, `model`, `freezer`, `notify`, `testdb` |
 | `contracts/` | Generated abigen contract bindings (reproducible via `make generate`; see `contracts/README.md`) |
 | `db/migrations/` | goose schema migrations (source of truth for the schema) |
+| `scripts/` | Operational SQL validators (`validate-db.sql`, `validate-stats.sql` — also run by the integration suite) and the V4 upgrade-rehearsal kit |
 | `deploy/` | Dockerfile and systemd units |
 | `docs/` | Architecture, operations runbook, OpenAPI spec, ADRs |
 | `faq-bot/` | Separate Python/Next.js RAG FAQ service (proxied by apiserver) |
