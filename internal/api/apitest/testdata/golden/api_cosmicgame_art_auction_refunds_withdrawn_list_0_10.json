@@ -4,7 +4,21 @@
   "body": {
     "Limit": 10,
     "Offset": 0,
-    "Withdrawals": [],
+    "Withdrawals": [
+      {
+        "Amount": "1000000000000000",
+        "AmountEth": 0.001,
+        "BidderAddr": "0x2300000000000000000000000000000000000023",
+        "BlockNum": 404,
+        "DateTime": "2026-01-08T23:50:00Z",
+        "EvtLogId": 5809,
+        "RecipientAddr": "0x2300000000000000000000000000000000000023",
+        "RecordId": 1,
+        "TimeStamp": 1767916200,
+        "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001405",
+        "TxId": 1405
+      }
+    ],
     "error": "",
     "status": 1
   }

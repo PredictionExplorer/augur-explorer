@@ -4,6 +4,11 @@
   "body": {
     "CosmicSignatureTokenDistribution": [
       {
+        "NumTokens": 8,
+        "OwnerAddr": "0x3400000000000000000000000000000000000034",
+        "OwnerAid": 34
+      },
+      {
         "NumTokens": 3,
         "OwnerAddr": "0x2200000000000000000000000000000000000022",
         "OwnerAid": 22

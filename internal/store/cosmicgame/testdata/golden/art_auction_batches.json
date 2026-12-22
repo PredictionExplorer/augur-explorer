@@ -1,0 +1,18 @@
+[
+  {
+    "RecordId": 1,
+    "EvtLogId": 5805,
+    "BlockNum": 401,
+    "TxId": 1402,
+    "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001402",
+    "TimeStamp": 1767303600,
+    "DateTime": "2026-01-01T21:40:00Z",
+    "RoundNum": 0,
+    "FirstNftId": 100,
+    "NumNfts": 8,
+    "EligibleAt": 1767908400,
+    "EligibleDate": "2026-01-08T21:40:00Z",
+    "OpeningBid": "1000000000000000",
+    "OpeningBidEth": 0.001
+  }
+]

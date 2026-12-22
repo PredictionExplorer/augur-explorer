@@ -97,6 +97,8 @@ var (
 	erc1967ABI         *abi.ABI
 	tokenABI           *abi.ABI
 	daoABI             *abi.ABI
+	gameV4ABI          *abi.ABI
+	artAuctionABI      *abi.ABI
 
 	championDurationsMu sync.RWMutex
 	championDurations   = make(map[int64][2]int64)
@@ -184,6 +186,8 @@ func initHarness(ctx context.Context, db *testdb.DB) error {
 		{&erc1967ABI, cgc.IERC1967ABI},
 		{&tokenABI, cgc.CosmicSignatureTokenABI},
 		{&daoABI, cgc.CosmicSignatureDaoABI},
+		{&gameV4ABI, cgc.GameV4ABI},
+		{&artAuctionABI, cgc.ArtAuctionABI},
 	} {
 		parsed, err := abi.JSON(strings.NewReader(a.raw))
 		if err != nil {
@@ -237,7 +241,7 @@ func registerCallHandlers() {
 				zero, zero, zero, zero, zero, zero, // bid counts, spend totals, max prices
 				big.NewInt(durations[0]), // enduranceChampionDuration
 				big.NewInt(durations[1]), // chronoWarriorDuration
-				zero, // flags
+				zero,                     // flags
 			)
 		default:
 			return nil, fmt.Errorf("unexpected call to game contract: %x", input)

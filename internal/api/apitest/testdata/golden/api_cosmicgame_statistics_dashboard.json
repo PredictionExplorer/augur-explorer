@@ -12,7 +12,7 @@
     "CharityWalletAddr": "0x6000000000000000000000000000000000000006",
     "ChronoWarriorPercentage": 7,
     "ContractAddrs": {
-      "ArtAuctionAddr": "",
+      "ArtAuctionAddr": "0x3400000000000000000000000000000000000034",
       "CharityWalletAddr": "0x6000000000000000000000000000000000000006",
       "CosmicDaoAddr": "0x5000000000000000000000000000000000000005",
       "CosmicGameAddr": "0x2000000000000000000000000000000000000002",
@@ -72,7 +72,7 @@
         }
       ],
       "NumBidsCST": 2,
-      "NumCSTokenMints": 9,
+      "NumCSTokenMints": 17,
       "NumCosmicGameDonations": 1,
       "NumDirectDonations": 2,
       "NumDonatedNFTs": 2,

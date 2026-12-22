@@ -3,7 +3,21 @@
   "contentType": "application/json",
   "body": {
     "Limit": 10,
-    "Minted": [],
+    "Minted": [
+      {
+        "ArtAuctionAddr": "0x3400000000000000000000000000000000000034",
+        "BlockNum": 401,
+        "DateTime": "2026-01-01T21:40:00Z",
+        "EvtLogId": 5804,
+        "FirstNftId": 100,
+        "NumNfts": 8,
+        "RecordId": 1,
+        "RoundNum": 0,
+        "TimeStamp": 1767303600,
+        "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001402",
+        "TxId": 1402
+      }
+    ],
     "Offset": 0,
     "error": "",
     "status": 1

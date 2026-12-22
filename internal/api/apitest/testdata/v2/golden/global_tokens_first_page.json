@@ -4,61 +4,61 @@
   "body": {
     "data": [
       {
-        "blockNumber": 125,
-        "currentOwnerAddress": "0x2200000000000000000000000000000000000022",
-        "eventLogId": 5100,
-        "mintRound": 2,
-        "mintType": "cosmicSignatureStakerRaffle",
-        "mintedAt": "2026-01-01T00:41:40Z",
-        "nftTokenId": 9,
-        "seed": "seed0000000000000000000000000000000000000000000000000000000009",
-        "staked": false,
-        "transactionHash": "0xf000000000000000000000000000000000000000000000000000000000001026",
-        "winnerAddress": "0x2200000000000000000000000000000000000022"
-      },
-      {
-        "blockNumber": 125,
-        "currentOwnerAddress": "0x2500000000000000000000000000000000000025",
-        "eventLogId": 5073,
-        "mintRound": 2,
-        "mintType": "mainPrize",
-        "mintedAt": "2026-01-01T00:41:40Z",
-        "nftTokenId": 8,
-        "seed": "seed0000000000000000000000000000000000000000000000000000000008",
-        "staked": false,
-        "transactionHash": "0xf000000000000000000000000000000000000000000000000000000000001026",
-        "winnerAddress": "0x2500000000000000000000000000000000000025"
-      },
-      {
-        "blockNumber": 120,
-        "currentOwnerAddress": "0x2400000000000000000000000000000000000024",
-        "eventLogId": 5063,
-        "mintRound": 1,
-        "mintType": "mainPrize",
-        "mintedAt": "2026-01-01T00:33:20Z",
-        "nftTokenId": 7,
-        "seed": "seed0000000000000000000000000000000000000000000000000000000007",
-        "staked": false,
-        "transactionHash": "0xf000000000000000000000000000000000000000000000000000000000001021",
-        "winnerAddress": "0x2400000000000000000000000000000000000024"
-      },
-      {
-        "blockNumber": 110,
-        "currentOwnerAddress": "0x2100000000000000000000000000000000000021",
-        "eventLogId": 5038,
+        "blockNumber": 401,
+        "currentOwnerAddress": "0x3400000000000000000000000000000000000034",
+        "eventLogId": 5835,
         "mintRound": 0,
-        "mintType": "chronoWarrior",
-        "mintedAt": "2026-01-01T00:16:40Z",
-        "nftTokenId": 6,
-        "seed": "seed0000000000000000000000000000000000000000000000000000000006",
+        "mintType": "artAuction",
+        "mintedAt": "2026-01-01T21:40:00Z",
+        "nftTokenId": 107,
+        "seed": "seed0000000000000000000000000000000000000000000000000000000110",
         "staked": false,
-        "transactionHash": "0xf000000000000000000000000000000000000000000000000000000000001011",
-        "winnerAddress": "0x2100000000000000000000000000000000000021"
+        "transactionHash": "0xf000000000000000000000000000000000000000000000000000000000001402",
+        "winnerAddress": "0x3400000000000000000000000000000000000034"
+      },
+      {
+        "blockNumber": 401,
+        "currentOwnerAddress": "0x3400000000000000000000000000000000000034",
+        "eventLogId": 5833,
+        "mintRound": 0,
+        "mintType": "artAuction",
+        "mintedAt": "2026-01-01T21:40:00Z",
+        "nftTokenId": 106,
+        "seed": "seed0000000000000000000000000000000000000000000000000000000110",
+        "staked": false,
+        "transactionHash": "0xf000000000000000000000000000000000000000000000000000000000001402",
+        "winnerAddress": "0x3400000000000000000000000000000000000034"
+      },
+      {
+        "blockNumber": 401,
+        "currentOwnerAddress": "0x3400000000000000000000000000000000000034",
+        "eventLogId": 5831,
+        "mintRound": 0,
+        "mintType": "artAuction",
+        "mintedAt": "2026-01-01T21:40:00Z",
+        "nftTokenId": 105,
+        "seed": "seed0000000000000000000000000000000000000000000000000000000110",
+        "staked": false,
+        "transactionHash": "0xf000000000000000000000000000000000000000000000000000000000001402",
+        "winnerAddress": "0x3400000000000000000000000000000000000034"
+      },
+      {
+        "blockNumber": 401,
+        "currentOwnerAddress": "0x3400000000000000000000000000000000000034",
+        "eventLogId": 5829,
+        "mintRound": 0,
+        "mintType": "artAuction",
+        "mintedAt": "2026-01-01T21:40:00Z",
+        "nftTokenId": 104,
+        "seed": "seed0000000000000000000000000000000000000000000000000000000110",
+        "staked": false,
+        "transactionHash": "0xf000000000000000000000000000000000000000000000000000000000001402",
+        "winnerAddress": "0x3400000000000000000000000000000000000034"
       }
     ],
     "meta": {
       "limit": 4,
-      "nextCursor": "eyJ2IjoxLCJmIjp7fSwidCI6Nn0"
+      "nextCursor": "eyJ2IjoxLCJmIjp7fSwidCI6MTA0fQ"
     }
   }
 }

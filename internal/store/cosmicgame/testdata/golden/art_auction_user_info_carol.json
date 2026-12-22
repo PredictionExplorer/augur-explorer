@@ -1,0 +1,20 @@
+{
+  "UserAddr": "",
+  "NumBids": 1,
+  "NumLotsBid": 1,
+  "NumLotsLeading": 0,
+  "NumLotsWon": 0,
+  "NumDelivered": 0,
+  "TotalEthPaid": "1000000000000000",
+  "TotalEthPaidEth": 0.001,
+  "WinningsTotal": "0",
+  "WinningsTotalEth": 0,
+  "NumRefundsCredited": 1,
+  "RefundsCreditedTotal": "1000000000000000",
+  "RefundsCreditedTotalEth": 0.001,
+  "NumRefundsWithdrawn": 1,
+  "RefundsWithdrawnTotal": "1000000000000000",
+  "RefundsWithdrawnTotalEth": 0.001,
+  "RefundBalance": "0",
+  "RefundBalanceEth": 0
+}

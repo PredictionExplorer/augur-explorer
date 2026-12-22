@@ -4,7 +4,34 @@
   "body": {
     "Limit": 10,
     "Offset": 0,
-    "Proceeds": [],
+    "Proceeds": [
+      {
+        "Amount": "2000000000000000",
+        "AmountEth": 0.002,
+        "BlockNum": 413,
+        "DateTime": "2026-01-11T07:40:00Z",
+        "EvtLogId": 5819,
+        "NftId": 102,
+        "RecordId": 2,
+        "RoundNum": 0,
+        "TimeStamp": 1768117200,
+        "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001414",
+        "TxId": 1414
+      },
+      {
+        "Amount": "3000000000000000",
+        "AmountEth": 0.003,
+        "BlockNum": 410,
+        "DateTime": "2026-01-11T04:40:00Z",
+        "EvtLogId": 5816,
+        "NftId": 101,
+        "RecordId": 1,
+        "RoundNum": 0,
+        "TimeStamp": 1768106400,
+        "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001411",
+        "TxId": 1411
+      }
+    ],
     "error": "",
     "status": 1
   }

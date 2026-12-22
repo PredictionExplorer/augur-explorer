@@ -1,0 +1,500 @@
+{
+  "address": {
+    "added": [
+      {
+        "addr": "0x2300000000000000000000000000000000000023",
+        "block_num": 0
+      },
+      {
+        "addr": "0x2400000000000000000000000000000000000024",
+        "block_num": 0
+      },
+      {
+        "addr": "0x2500000000000000000000000000000000000025",
+        "block_num": 0
+      },
+      {
+        "addr": "0x2800000000000000000000000000000000000028",
+        "block_num": 0
+      },
+      {
+        "addr": "0x3400000000000000000000000000000000000034",
+        "block_num": 0
+      },
+      {
+        "addr": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720",
+        "block_num": 7000
+      }
+    ]
+  },
+  "block": {
+    "added": [
+      {
+        "block_num": 7000,
+        "cash_flow": 0.000000000000000000,
+        "num_tx": 0,
+        "ts": "2026-01-09T02:26:40+00:00"
+      },
+      {
+        "block_num": 7001,
+        "cash_flow": 0.000000000000000000,
+        "num_tx": 0,
+        "ts": "2026-01-09T02:28:20+00:00"
+      },
+      {
+        "block_num": 7002,
+        "cash_flow": 0.000000000000000000,
+        "num_tx": 0,
+        "ts": "2026-01-09T02:30:00+00:00"
+      },
+      {
+        "block_num": 7003,
+        "cash_flow": 0.000000000000000000,
+        "num_tx": 0,
+        "ts": "2026-01-09T02:31:40+00:00"
+      },
+      {
+        "block_num": 7004,
+        "cash_flow": 0.000000000000000000,
+        "num_tx": 0,
+        "ts": "2026-01-09T02:33:20+00:00"
+      },
+      {
+        "block_num": 7005,
+        "cash_flow": 0.000000000000000000,
+        "num_tx": 0,
+        "ts": "2026-01-09T02:35:00+00:00"
+      },
+      {
+        "block_num": 7006,
+        "cash_flow": 0.000000000000000000,
+        "num_tx": 0,
+        "ts": "2026-01-09T02:36:40+00:00"
+      },
+      {
+        "block_num": 7007,
+        "cash_flow": 0.000000000000000000,
+        "num_tx": 0,
+        "ts": "2026-01-09T02:38:20+00:00"
+      }
+    ]
+  },
+  "cg_adm_art_auction_opening_bid": {
+    "added": [
+      {
+        "block_num": 7000,
+        "contract_aid": "0x2000000000000000000000000000000000000002",
+        "evtlog_id": "evt:7000/1",
+        "opening_bid": 1000000000000000,
+        "time_stamp": "2026-01-09T02:26:40+00:00",
+        "tx_id": "0xb406fbad8f01da0d92f62230763ed1bac130c2e676d43b3f292bcbd65e504e70"
+      }
+    ]
+  },
+  "cg_art_auction_batch": {
+    "added": [
+      {
+        "block_num": 7001,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "eligible_at": "2026-01-08T21:40:00+00:00",
+        "evtlog_id": "evt:7001/1",
+        "first_nft_id": 100,
+        "num_nfts": 8,
+        "opening_bid": 1000000000000000,
+        "round_num": 0,
+        "time_stamp": "2026-01-09T02:28:20+00:00",
+        "tx_id": "0x056558f07a52318450c5252abee7287258ed5a638310b4545f2d578a89c36c5b"
+      }
+    ]
+  },
+  "cg_art_auction_bid": {
+    "added": [
+      {
+        "amount": 1000000000000000,
+        "bidder_aid": "0x2300000000000000000000000000000000000023",
+        "block_num": 7002,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "end_at": "2026-01-10T21:50:00+00:00",
+        "eth_paid": 1000000000000000,
+        "evtlog_id": "evt:7002/0",
+        "nft_id": 101,
+        "round_num": 0,
+        "time_stamp": "2026-01-09T02:30:00+00:00",
+        "tx_id": "0x6835314a40a85c4ec579d4056a167cf801a5259063cf0b11a561c12f5b54ca21"
+      },
+      {
+        "amount": 2000000000000000,
+        "bidder_aid": "0x2400000000000000000000000000000000000024",
+        "block_num": 7003,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "end_at": "2026-01-10T21:50:00+00:00",
+        "eth_paid": 2000000000000000,
+        "evtlog_id": "evt:7003/0",
+        "nft_id": 101,
+        "round_num": 0,
+        "time_stamp": "2026-01-09T02:31:40+00:00",
+        "tx_id": "0x65d3f96cf4cdfc808c58adf52ba0ff73a16b5b725f88d88d02b1162029de1061"
+      },
+      {
+        "amount": 3000000000000000,
+        "bidder_aid": "0x2400000000000000000000000000000000000024",
+        "block_num": 7005,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "end_at": "2026-01-10T21:50:00+00:00",
+        "eth_paid": 1000000000000000,
+        "evtlog_id": "evt:7005/0",
+        "nft_id": 101,
+        "round_num": 0,
+        "time_stamp": "2026-01-09T02:35:00+00:00",
+        "tx_id": "0xf28dbb610706eb59181b3b1e261fe75f3207dfc72b70961467cda50f7b717116"
+      }
+    ]
+  },
+  "cg_art_auction_configured": {
+    "added": [
+      {
+        "art_auction_aid": "0x3400000000000000000000000000000000000034",
+        "block_num": 7000,
+        "contract_aid": "0x2000000000000000000000000000000000000002",
+        "evtlog_id": "evt:7000/0",
+        "time_stamp": "2026-01-09T02:26:40+00:00",
+        "tx_id": "0xb406fbad8f01da0d92f62230763ed1bac130c2e676d43b3f292bcbd65e504e70"
+      }
+    ]
+  },
+  "cg_art_auction_nft_delivered": {
+    "added": [
+      {
+        "block_num": 7007,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "evtlog_id": "evt:7007/0",
+        "nft_id": 101,
+        "recipient_aid": "0x2500000000000000000000000000000000000025",
+        "time_stamp": "2026-01-09T02:38:20+00:00",
+        "tx_id": "0xb75877677ce1dda1e1cdb80b386499b61195524f6395d64a974f5ee67c70b042",
+        "winner_aid": "0x2400000000000000000000000000000000000024"
+      }
+    ]
+  },
+  "cg_art_auction_nfts_minted": {
+    "added": [
+      {
+        "art_auction_aid": "0x3400000000000000000000000000000000000034",
+        "block_num": 7001,
+        "contract_aid": "0x2000000000000000000000000000000000000002",
+        "evtlog_id": "evt:7001/0",
+        "first_nft_id": 100,
+        "num_nfts": 8,
+        "round_num": 0,
+        "time_stamp": "2026-01-09T02:28:20+00:00",
+        "tx_id": "0x056558f07a52318450c5252abee7287258ed5a638310b4545f2d578a89c36c5b"
+      }
+    ]
+  },
+  "cg_art_auction_proceeds": {
+    "added": [
+      {
+        "amount": 3000000000000000,
+        "block_num": 7007,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "evtlog_id": "evt:7007/1",
+        "nft_id": 101,
+        "round_num": 0,
+        "time_stamp": "2026-01-09T02:38:20+00:00",
+        "tx_id": "0xb75877677ce1dda1e1cdb80b386499b61195524f6395d64a974f5ee67c70b042"
+      }
+    ]
+  },
+  "cg_art_auction_refund_credited": {
+    "added": [
+      {
+        "amount": 1000000000000000,
+        "bidder_aid": "0x2300000000000000000000000000000000000023",
+        "block_num": 7003,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "evtlog_id": "evt:7003/1",
+        "nft_id": 101,
+        "time_stamp": "2026-01-09T02:31:40+00:00",
+        "tx_id": "0x65d3f96cf4cdfc808c58adf52ba0ff73a16b5b725f88d88d02b1162029de1061"
+      }
+    ]
+  },
+  "cg_art_auction_refund_withdrawn": {
+    "added": [
+      {
+        "amount": 1000000000000000,
+        "bidder_aid": "0x2300000000000000000000000000000000000023",
+        "block_num": 7004,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "evtlog_id": "evt:7004/0",
+        "recipient_aid": "0x2300000000000000000000000000000000000023",
+        "time_stamp": "2026-01-09T02:33:20+00:00",
+        "tx_id": "0xe3149da1207ae02d8afc56c8df5e6be1c6788b342e250f52b5d29a9c5e5968aa"
+      }
+    ]
+  },
+  "cg_art_auction_settled": {
+    "added": [
+      {
+        "amount": 3000000000000000,
+        "block_num": 7006,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "evtlog_id": "evt:7006/0",
+        "nft_id": 101,
+        "round_num": 0,
+        "time_stamp": "2026-01-09T02:36:40+00:00",
+        "tx_id": "0xf593a4594ea63e4f590ef9aad407fb9b05eaeaf198664358057fb8f8586c587e",
+        "winner_aid": "0x2400000000000000000000000000000000000024"
+      }
+    ]
+  },
+  "cg_art_auction_surplus": {
+    "added": [
+      {
+        "amount": 500000000000000,
+        "block_num": 7007,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "evtlog_id": "evt:7007/2",
+        "time_stamp": "2026-01-09T02:38:20+00:00",
+        "tx_id": "0xb75877677ce1dda1e1cdb80b386499b61195524f6395d64a974f5ee67c70b042"
+      }
+    ]
+  },
+  "cg_chaos_zero_cycle_funded": {
+    "added": [
+      {
+        "amount": 8000000000000000000000,
+        "block_num": 7000,
+        "contract_aid": "0x2000000000000000000000000000000000000002",
+        "cumulative_amount": 8000000000000000000000,
+        "cycle": 0,
+        "evtlog_id": "evt:7000/2",
+        "market_aid": "0x2800000000000000000000000000000000000028",
+        "time_stamp": "2026-01-09T02:26:40+00:00",
+        "tx_id": "0xb406fbad8f01da0d92f62230763ed1bac130c2e676d43b3f292bcbd65e504e70"
+      }
+    ]
+  },
+  "evt_log": {
+    "added": [
+      {
+        "block_num": 7000,
+        "contract_aid": "0x2000000000000000000000000000000000000002",
+        "log_index": 0,
+        "topic0_sig": "ad558f71",
+        "tx_id": "0xb406fbad8f01da0d92f62230763ed1bac130c2e676d43b3f292bcbd65e504e70"
+      },
+      {
+        "block_num": 7000,
+        "contract_aid": "0x2000000000000000000000000000000000000002",
+        "log_index": 1,
+        "topic0_sig": "e5348166",
+        "tx_id": "0xb406fbad8f01da0d92f62230763ed1bac130c2e676d43b3f292bcbd65e504e70"
+      },
+      {
+        "block_num": 7000,
+        "contract_aid": "0x2000000000000000000000000000000000000002",
+        "log_index": 2,
+        "topic0_sig": "2429bfca",
+        "tx_id": "0xb406fbad8f01da0d92f62230763ed1bac130c2e676d43b3f292bcbd65e504e70"
+      },
+      {
+        "block_num": 7001,
+        "contract_aid": "0x2000000000000000000000000000000000000002",
+        "log_index": 0,
+        "topic0_sig": "6bfc0084",
+        "tx_id": "0x056558f07a52318450c5252abee7287258ed5a638310b4545f2d578a89c36c5b"
+      },
+      {
+        "block_num": 7001,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "log_index": 1,
+        "topic0_sig": "f9b36dae",
+        "tx_id": "0x056558f07a52318450c5252abee7287258ed5a638310b4545f2d578a89c36c5b"
+      },
+      {
+        "block_num": 7002,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "log_index": 0,
+        "topic0_sig": "c33f84eb",
+        "tx_id": "0x6835314a40a85c4ec579d4056a167cf801a5259063cf0b11a561c12f5b54ca21"
+      },
+      {
+        "block_num": 7003,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "log_index": 0,
+        "topic0_sig": "c33f84eb",
+        "tx_id": "0x65d3f96cf4cdfc808c58adf52ba0ff73a16b5b725f88d88d02b1162029de1061"
+      },
+      {
+        "block_num": 7003,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "log_index": 1,
+        "topic0_sig": "924e4d9b",
+        "tx_id": "0x65d3f96cf4cdfc808c58adf52ba0ff73a16b5b725f88d88d02b1162029de1061"
+      },
+      {
+        "block_num": 7004,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "log_index": 0,
+        "topic0_sig": "d9b108dc",
+        "tx_id": "0xe3149da1207ae02d8afc56c8df5e6be1c6788b342e250f52b5d29a9c5e5968aa"
+      },
+      {
+        "block_num": 7005,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "log_index": 0,
+        "topic0_sig": "c33f84eb",
+        "tx_id": "0xf28dbb610706eb59181b3b1e261fe75f3207dfc72b70961467cda50f7b717116"
+      },
+      {
+        "block_num": 7006,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "log_index": 0,
+        "topic0_sig": "a3f81c0e",
+        "tx_id": "0xf593a4594ea63e4f590ef9aad407fb9b05eaeaf198664358057fb8f8586c587e"
+      },
+      {
+        "block_num": 7007,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "log_index": 0,
+        "topic0_sig": "95cb748a",
+        "tx_id": "0xb75877677ce1dda1e1cdb80b386499b61195524f6395d64a974f5ee67c70b042"
+      },
+      {
+        "block_num": 7007,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "log_index": 1,
+        "topic0_sig": "4ba11669",
+        "tx_id": "0xb75877677ce1dda1e1cdb80b386499b61195524f6395d64a974f5ee67c70b042"
+      },
+      {
+        "block_num": 7007,
+        "contract_aid": "0x3400000000000000000000000000000000000034",
+        "log_index": 2,
+        "topic0_sig": "c556a5df",
+        "tx_id": "0xb75877677ce1dda1e1cdb80b386499b61195524f6395d64a974f5ee67c70b042"
+      }
+    ]
+  },
+  "last_block": {
+    "added": [
+      {
+        "block_num": 7007
+      }
+    ],
+    "removed": [
+      {
+        "block_num": 0
+      }
+    ]
+  },
+  "transaction": {
+    "added": [
+      {
+        "block_num": 7000,
+        "ctrct_create": false,
+        "from_aid": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720",
+        "gas_price": 1000000000.000000000000000000,
+        "gas_used": 21000,
+        "input_sig": "          ",
+        "num_logs": 3,
+        "to_aid": "0x2000000000000000000000000000000000000002",
+        "tx_hash": "0xb406fbad8f01da0d92f62230763ed1bac130c2e676d43b3f292bcbd65e504e70",
+        "tx_index": 0,
+        "value": 0.000000000000000000
+      },
+      {
+        "block_num": 7001,
+        "ctrct_create": false,
+        "from_aid": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720",
+        "gas_price": 1000000000.000000000000000000,
+        "gas_used": 21000,
+        "input_sig": "          ",
+        "num_logs": 2,
+        "to_aid": "0x2000000000000000000000000000000000000002",
+        "tx_hash": "0x056558f07a52318450c5252abee7287258ed5a638310b4545f2d578a89c36c5b",
+        "tx_index": 0,
+        "value": 0.000000000000000000
+      },
+      {
+        "block_num": 7002,
+        "ctrct_create": false,
+        "from_aid": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720",
+        "gas_price": 1000000000.000000000000000000,
+        "gas_used": 21000,
+        "input_sig": "          ",
+        "num_logs": 1,
+        "to_aid": "0x3400000000000000000000000000000000000034",
+        "tx_hash": "0x6835314a40a85c4ec579d4056a167cf801a5259063cf0b11a561c12f5b54ca21",
+        "tx_index": 0,
+        "value": 0.000000000000000000
+      },
+      {
+        "block_num": 7003,
+        "ctrct_create": false,
+        "from_aid": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720",
+        "gas_price": 1000000000.000000000000000000,
+        "gas_used": 21000,
+        "input_sig": "          ",
+        "num_logs": 2,
+        "to_aid": "0x3400000000000000000000000000000000000034",
+        "tx_hash": "0x65d3f96cf4cdfc808c58adf52ba0ff73a16b5b725f88d88d02b1162029de1061",
+        "tx_index": 0,
+        "value": 0.000000000000000000
+      },
+      {
+        "block_num": 7004,
+        "ctrct_create": false,
+        "from_aid": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720",
+        "gas_price": 1000000000.000000000000000000,
+        "gas_used": 21000,
+        "input_sig": "          ",
+        "num_logs": 1,
+        "to_aid": "0x3400000000000000000000000000000000000034",
+        "tx_hash": "0xe3149da1207ae02d8afc56c8df5e6be1c6788b342e250f52b5d29a9c5e5968aa",
+        "tx_index": 0,
+        "value": 0.000000000000000000
+      },
+      {
+        "block_num": 7005,
+        "ctrct_create": false,
+        "from_aid": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720",
+        "gas_price": 1000000000.000000000000000000,
+        "gas_used": 21000,
+        "input_sig": "          ",
+        "num_logs": 1,
+        "to_aid": "0x3400000000000000000000000000000000000034",
+        "tx_hash": "0xf28dbb610706eb59181b3b1e261fe75f3207dfc72b70961467cda50f7b717116",
+        "tx_index": 0,
+        "value": 0.000000000000000000
+      },
+      {
+        "block_num": 7006,
+        "ctrct_create": false,
+        "from_aid": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720",
+        "gas_price": 1000000000.000000000000000000,
+        "gas_used": 21000,
+        "input_sig": "          ",
+        "num_logs": 1,
+        "to_aid": "0x3400000000000000000000000000000000000034",
+        "tx_hash": "0xf593a4594ea63e4f590ef9aad407fb9b05eaeaf198664358057fb8f8586c587e",
+        "tx_index": 0,
+        "value": 0.000000000000000000
+      },
+      {
+        "block_num": 7007,
+        "ctrct_create": false,
+        "from_aid": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720",
+        "gas_price": 1000000000.000000000000000000,
+        "gas_used": 21000,
+        "input_sig": "          ",
+        "num_logs": 3,
+        "to_aid": "0x3400000000000000000000000000000000000034",
+        "tx_hash": "0xb75877677ce1dda1e1cdb80b386499b61195524f6395d64a974f5ee67c70b042",
+        "tx_index": 0,
+        "value": 0.000000000000000000
+      }
+    ]
+  }
+}

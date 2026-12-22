@@ -2,7 +2,18 @@
   "status": 200,
   "contentType": "application/json",
   "body": {
-    "Configured": [],
+    "Configured": [
+      {
+        "ArtAuctionAddr": "0x3400000000000000000000000000000000000034",
+        "BlockNum": 400,
+        "DateTime": "2026-01-01T20:40:00Z",
+        "EvtLogId": 5801,
+        "RecordId": 1,
+        "TimeStamp": 1767300000,
+        "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001401",
+        "TxId": 1401
+      }
+    ],
     "Limit": 10,
     "Offset": 0,
     "error": "",

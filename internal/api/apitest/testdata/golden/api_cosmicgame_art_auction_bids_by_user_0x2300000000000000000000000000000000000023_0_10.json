@@ -2,7 +2,26 @@
   "status": 200,
   "contentType": "application/json",
   "body": {
-    "Bids": [],
+    "Bids": [
+      {
+        "Amount": "1000000000000000",
+        "AmountEth": 0.001,
+        "BidderAddr": "0x2300000000000000000000000000000000000023",
+        "BlockNum": 402,
+        "DateTime": "2026-01-08T21:50:00Z",
+        "EndAt": 1768081800,
+        "EndDate": "2026-01-10T21:50:00Z",
+        "EthPaid": "1000000000000000",
+        "EthPaidEth": 0.001,
+        "EvtLogId": 5806,
+        "NftId": 101,
+        "RecordId": 1,
+        "RoundNum": 0,
+        "TimeStamp": 1767909000,
+        "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001403",
+        "TxId": 1403
+      }
+    ],
     "Limit": 10,
     "Offset": 0,
     "error": "",

@@ -2,7 +2,24 @@
   "status": 200,
   "contentType": "application/json",
   "body": {
-    "Batches": [],
+    "Batches": [
+      {
+        "BlockNum": 401,
+        "DateTime": "2026-01-01T21:40:00Z",
+        "EligibleAt": 1767908400,
+        "EligibleDate": "2026-01-08T21:40:00Z",
+        "EvtLogId": 5805,
+        "FirstNftId": 100,
+        "NumNfts": 8,
+        "OpeningBid": "1000000000000000",
+        "OpeningBidEth": 0.001,
+        "RecordId": 1,
+        "RoundNum": 0,
+        "TimeStamp": 1767303600,
+        "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001402",
+        "TxId": 1402
+      }
+    ],
     "Limit": 10,
     "Offset": 0,
     "error": "",

@@ -4,7 +4,36 @@
   "body": {
     "Limit": 10,
     "Offset": 0,
-    "Settlements": [],
+    "Settlements": [
+      {
+        "Amount": "2000000000000000",
+        "AmountEth": 0.002,
+        "BlockNum": 411,
+        "DateTime": "2026-01-11T05:40:00Z",
+        "EvtLogId": 5817,
+        "NftId": 102,
+        "RecordId": 2,
+        "RoundNum": 0,
+        "TimeStamp": 1768110000,
+        "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001412",
+        "TxId": 1412,
+        "WinnerAddr": "0x2200000000000000000000000000000000000022"
+      },
+      {
+        "Amount": "3000000000000000",
+        "AmountEth": 0.003,
+        "BlockNum": 408,
+        "DateTime": "2026-01-11T02:40:00Z",
+        "EvtLogId": 5814,
+        "NftId": 101,
+        "RecordId": 1,
+        "RoundNum": 0,
+        "TimeStamp": 1768099200,
+        "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001409",
+        "TxId": 1409,
+        "WinnerAddr": "0x2400000000000000000000000000000000000024"
+      }
+    ],
     "error": "",
     "status": 1
   }

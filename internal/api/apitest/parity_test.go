@@ -418,8 +418,8 @@ var parityCases = map[string][]parityCase{
 		{path: "/api/cosmicgame/system/admin_events/5001/5100"},
 	},
 
-	// --- CosmicGame: V4 art auction (no seed data yet: these freeze the
-	// empty-state responses; real lot fixtures arrive with the auction work) ---
+	// --- CosmicGame: V4 art auction (fixture: 05_artauction.sql — round 0's
+	// batch of lots 100..107, bidding on lots 101/102, both settled) ---
 	"/api/cosmicgame/art_auction/batches/list/{offset}/{limit}": {
 		{path: "/api/cosmicgame/art_auction/batches/list/0/10"},
 	},
@@ -427,10 +427,12 @@ var parityCases = map[string][]parityCase{
 		{path: "/api/cosmicgame/art_auction/bids/list/0/10"},
 	},
 	"/api/cosmicgame/art_auction/bids/by_nft/{nft_id}": {
-		{path: "/api/cosmicgame/art_auction/bids/by_nft/0"},
+		{path: "/api/cosmicgame/art_auction/bids/by_nft/101"},
+		{path: "/api/cosmicgame/art_auction/bids/by_nft/0"}, // unregistered lot: empty list
 	},
 	"/api/cosmicgame/art_auction/bid/info/{evtlog_id}": {
-		{path: "/api/cosmicgame/art_auction/bid/info/1"},
+		{path: "/api/cosmicgame/art_auction/bid/info/5807"}, // dave dethrones carol
+		{path: "/api/cosmicgame/art_auction/bid/info/1"},    // not a bid: error shape
 	},
 	"/api/cosmicgame/art_auction/bids/by_user/{user_addr}/{offset}/{limit}": {
 		{path: "/api/cosmicgame/art_auction/bids/by_user/" + addrCarol + "/0/10"},
@@ -463,7 +465,9 @@ var parityCases = map[string][]parityCase{
 		{path: "/api/cosmicgame/art_auction/surplus/list/0/10"},
 	},
 	"/api/cosmicgame/art_auction/lot/info/{nft_id}": {
-		{path: "/api/cosmicgame/art_auction/lot/info/0"},
+		{path: "/api/cosmicgame/art_auction/lot/info/101"}, // full lifecycle
+		{path: "/api/cosmicgame/art_auction/lot/info/100"}, // registered, never bid on
+		{path: "/api/cosmicgame/art_auction/lot/info/0"},   // unregistered: error shape
 	},
 	"/api/cosmicgame/art_auction/user/info/{user_addr}": {
 		{path: "/api/cosmicgame/art_auction/user/info/" + addrCarol},

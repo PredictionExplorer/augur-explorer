@@ -4,7 +4,36 @@
   "body": {
     "Limit": 10,
     "Offset": 0,
-    "Refunds": [],
+    "Refunds": [
+      {
+        "Amount": "1000000000000000",
+        "AmountEth": 0.001,
+        "BidderAddr": "0x2100000000000000000000000000000000000021",
+        "BlockNum": 407,
+        "DateTime": "2026-01-11T01:45:00Z",
+        "EvtLogId": 5813,
+        "NftId": 102,
+        "RecordId": 2,
+        "TimeStamp": 1768095900,
+        "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001408",
+        "TxId": 1408,
+        "Withdrawn": false
+      },
+      {
+        "Amount": "1000000000000000",
+        "AmountEth": 0.001,
+        "BidderAddr": "0x2300000000000000000000000000000000000023",
+        "BlockNum": 403,
+        "DateTime": "2026-01-08T22:50:00Z",
+        "EvtLogId": 5808,
+        "NftId": 101,
+        "RecordId": 1,
+        "TimeStamp": 1767912600,
+        "TxHash": "0xf000000000000000000000000000000000000000000000000000000000001404",
+        "TxId": 1404,
+        "Withdrawn": true
+      }
+    ],
     "error": "",
     "status": 1
   }

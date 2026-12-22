@@ -29,8 +29,9 @@ func TestSQLParameterSourceLoadsSeededDatabase(t *testing.T) {
 	if params.RoundNumber != "2" {
 		t.Fatalf("round = %q, want latest claimed round 2", params.RoundNumber)
 	}
-	if params.TokenID != "9" {
-		t.Fatalf("token id = %q, want latest fixture token 9", params.TokenID)
+	if params.TokenID != "107" {
+		// 107 is the last V4 art-auction custody lot (seed/05_artauction.sql).
+		t.Fatalf("token id = %q, want latest fixture token 107", params.TokenID)
 	}
 	if params.RandomWalkTokenID != "13" {
 		t.Fatalf("RandomWalk token id = %q, want latest fixture token 13", params.RandomWalkTokenID)

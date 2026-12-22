@@ -4,17 +4,17 @@
   "body": {
     "data": [
       {
-        "ownerAddress": "0x2200000000000000000000000000000000000022",
-        "tokenCount": 3
+        "ownerAddress": "0x3400000000000000000000000000000000000034",
+        "tokenCount": 8
       },
       {
-        "ownerAddress": "0x2100000000000000000000000000000000000021",
-        "tokenCount": 2
+        "ownerAddress": "0x2200000000000000000000000000000000000022",
+        "tokenCount": 3
       }
     ],
     "meta": {
       "limit": 2,
-      "nextCursor": "eyJ2IjoxLCJrIjoiY29zbWljU2lnbmF0dXJlSG9sZGVycyIsInMiOiIyIiwiYSI6MjF9"
+      "nextCursor": "eyJ2IjoxLCJrIjoiY29zbWljU2lnbmF0dXJlSG9sZGVycyIsInMiOiIzIiwiYSI6MjJ9"
     }
   }
 }
