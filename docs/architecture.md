@@ -166,6 +166,9 @@ Recorded as ADRs in [docs/adr/](adr/):
   via a context-scoped querier and a transaction-aware address cache.
 - **ADR-0011** — NFT art traits: ingest first, serve from the database,
   freeze at imprint.
+- **ADR-0012** — V3 mechanics migration: one indexer for all game
+  generations, with version-discriminated decoding where V3 repurposes an
+  existing event shape.
 
 ## Databases and schemas
 
@@ -179,12 +182,15 @@ Everything lives in one PostgreSQL database (default schema `public`):
   CST decline multiplier (00029/00030/00032), previously missing event
   tables (00031), event-audit gap fixes (00034), ingested art traits
   (`cg_token_traits`, 00036, ADR-0011), the chat revision bookkeeping
-  with its triggers (`cg_chat_revision`, 00037–00038), the ChaosZero schema
-  (00039) and the V4 art-auction and ChaosZero-funding event tables
-  (00040, one table per event — see [art-auction.md](art-auction.md)).
+  with its triggers (`cg_chat_revision`, 00037–00038) and the V4
+  art-auction and ChaosZero-funding event tables (00040, one table per
+  event — see [art-auction.md](art-auction.md)).
 - **RandomWalk tables** (`rw_*`) hold mints, the shared multi-collection
   marketplace activity used by both NFT APIs, the Elo-style ranking
   state and the inherited OpenZeppelin ERC-721 events (00035).
+- **ChaosZero tables** (`cz_*`, 00039) hold the prediction-market events —
+  one table per market/vault/ERC-1155 event — plus the contract registry
+  and the ETL watermark (see [chaoszero.md](chaoszero.md)).
 - **Archive tables** (`arch_*`) mirror pruned historical data recovered from
   geth freezer files.
 
