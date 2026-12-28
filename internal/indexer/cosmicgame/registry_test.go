@@ -68,18 +68,23 @@ func TestRegistryBuildsAndResolvesNames(t *testing.T) {
 	// events inherited by the NFT and the token (two Approval sources,
 	// ApprovalForAll, DelegateChanged, DelegateVotesChanged,
 	// EIP712DomainChanged), the ten Governor events of the DAO, and the
-	// twelve V4 (in development) events: four game-proxy events
-	// (ArtAuctionConfigured, ArtAuctionOpeningBidChanged,
-	// ArtAuctionNftsMinted, ChaosZeroCycleFunded) and the eight
-	// CosmicSignatureArtAuction events.
-	if got := len(reg.Handlers()); got != 118 {
-		t.Errorf("registered handlers = %d, want 118", got)
+	// fifteen V4 (in development) events: seven game-proxy events
+	// (MainPrizeClaimedV4, EthDutchAuctionEndingPriceDivisorChanged,
+	// CstDutchAuctionOpeningPriceMinLimitChanged, ArtAuctionConfigured,
+	// ArtAuctionOpeningBidChanged, ArtAuctionNftsMinted,
+	// ChaosZeroCycleFunded) and the eight CosmicSignatureArtAuction
+	// events.
+	if got := len(reg.Handlers()); got != 121 {
+		t.Errorf("registered handlers = %d, want 121", got)
 	}
 
 	for _, c := range []struct{ topic, want string }{
 		{TopicBidEvent, "BidPlaced"},
 		{TopicBidEventV2, "BidPlacedV2"},
 		{TopicPrizeClaimEventV3, "MainPrizeClaimedV3"},
+		{TopicPrizeClaimEventV4, "MainPrizeClaimedV4"},
+		{TopicEthDutchAuctionEndingPriceDivisorChangedV4, "EthDutchAuctionEndingPriceDivisorChanged"},
+		{TopicCstDutchAuctionOpeningPriceMinLimitChanged, "CstDutchAuctionOpeningPriceMinLimitChanged"},
 		{TopicMintEvent, "NftMinted"},
 		{TopicTransferEvt, "Transfer"},
 		// The two shared-signature pairs resolve to one label each

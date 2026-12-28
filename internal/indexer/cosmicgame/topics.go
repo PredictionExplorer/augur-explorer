@@ -136,6 +136,13 @@ const (
 
 	// Game proxy (CosmicSignatureGameV4).
 
+	// V4 reshapes MainPrizeClaimed (adds bidCstRewardAmount after
+	// cstPrizeAmount) and renames two admin setting events, so each gets a
+	// new topic; the V3-era shapes above stay registered for history.
+	TopicPrizeClaimEventV4                          = "a3dbd8c2412df63e0a7c2337bdff3481550647b2ad8936b1cc75a60a369b8063" // IMainPrize.sol:MainPrizeClaimed (V4)
+	TopicEthDutchAuctionEndingPriceDivisorChangedV4 = "73674350c62b0bab88fb7f9831ada3d22acec42e810108383902dc028c3f5109" // ISystemEvents.sol:EthDutchAuctionEndingPriceDivisorChanged (V4 rename)
+	TopicCstDutchAuctionOpeningPriceMinLimitChanged = "84af9ea2b6b27d41f6198e2e2a50f216514762f21a23ddd92854c541f43b09ab" // ISystemEvents.sol:CstDutchAuctionOpeningPriceMinLimitChanged (V4 rename)
+
 	TopicArtAuctionConfigured        = "ad558f714ada7c55a9286f1feda611c5d3c2adf418189ebd0cb705e47e65f6e4" // ICosmicSignatureGameV4.sol:ArtAuctionConfigured
 	TopicArtAuctionOpeningBidChanged = "e53481663bc94bcbf68fc5710ea1db611f200778be705c2fc23e1907191a85b5" // ICosmicSignatureGameV4.sol:ArtAuctionOpeningBidChanged
 	TopicArtAuctionNftsMinted        = "6bfc00849a0ba73bdf2be0b126c22d5854c1c0a41920f25280c1750f461479aa" // ICosmicSignatureGameV4.sol:ArtAuctionNftsMinted

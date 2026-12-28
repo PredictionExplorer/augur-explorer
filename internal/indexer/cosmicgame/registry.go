@@ -37,6 +37,9 @@ func (h *Handlers) eventHandlers() []indexer.EventHandler {
 	return []indexer.EventHandler{
 		indexer.NewHandler(topicHash(TopicPrizeClaimEvent), "MainPrizeClaimed", game, h.decodeMainPrizeClaimed, h.storeMainPrizeClaimed),
 		indexer.NewHandler(topicHash(TopicPrizeClaimEventV3), "MainPrizeClaimedV3", game, h.decodeMainPrizeClaimedV3, h.storeMainPrizeClaimedV3),
+		// V4 adds bidCstRewardAmount to MainPrizeClaimed (new topic); the
+		// store path is the V3 one — same table, same champion capture.
+		indexer.NewHandler(topicHash(TopicPrizeClaimEventV4), "MainPrizeClaimedV4", game, h.decodeMainPrizeClaimedV4, h.storeMainPrizeClaimedV3),
 		indexer.NewHandler(topicHash(TopicBidEvent), "BidPlaced", game, h.decodeBidPlacedV1, h.storeBid),
 		indexer.NewHandler(topicHash(TopicBidEventV2), "BidPlacedV2", game, h.decodeBidPlacedV2, h.storeBid),
 		indexer.NewHandler(topicHash(TopicEthDonatedEvent), "EthDonated", game, h.decodeEthDonated, h.storeEthDonated),
@@ -103,6 +106,8 @@ func (h *Handlers) eventHandlers() []indexer.EventHandler {
 		indexer.NewHandler(topicHash(TopicMainPrizeNumNftsChanged), "MainPrizeNumCosmicSignatureNftsChanged", game, h.decodeMainPrizeNumNftsChanged, h.storeMainPrizeNumNftsChanged),
 		indexer.NewHandler(topicHash(TopicEthDutchAuctionDurationDivisorChanged), "EthDutchAuctionDurationDivisorChanged", game, h.decodeEthAuctionDurationDivisorChanged, h.storeEthAuctionDurationDivisorChanged),
 		indexer.NewHandler(topicHash(TopicEthDutchAuctionEndingPriceDivisorChanged), "EthDutchAuctionEndingBidPriceDivisorChanged", game, h.decodeEthAuctionEndingBidPriceDivisorChanged, h.storeEthAuctionEndingBidPriceDivisorChanged),
+		// V4 rename of the event above (same payload, new topic).
+		indexer.NewHandler(topicHash(TopicEthDutchAuctionEndingPriceDivisorChangedV4), "EthDutchAuctionEndingPriceDivisorChanged", game, h.decodeEthAuctionEndingPriceDivisorChangedV4, h.storeEthAuctionEndingBidPriceDivisorChanged),
 		indexer.NewHandler(topicHash(TopicCstRewardForBiddingChanged), "CstRewardAmountForBiddingChanged", game, h.decodeCstRewardAmountForBiddingChanged, h.storeCstRewardForBiddingChange("CstRewardAmountForBiddingChanged")),
 		indexer.NewHandler(topicHash(TopicBidCstRewardAmountChanged), "BidCstRewardAmountChanged", game, h.decodeBidCstRewardAmountChanged, h.storeCstRewardForBiddingChange("BidCstRewardAmountChanged")),
 		indexer.NewHandler(topicHash(TopicBidCstRewardAmountMultiplierChanged), "BidCstRewardAmountMultiplierChanged", game, h.decodeBidCstRewardAmountMultiplierChanged, h.storeCstRewardForBiddingChange("BidCstRewardAmountMultiplierChanged")),
@@ -117,6 +122,8 @@ func (h *Handlers) eventHandlers() []indexer.EventHandler {
 		// grows as Upgraded events arrive, so the sources are dynamic.
 		indexer.NewDynamicHandler(topicHash(TopicInitialized), "Initialized", h.initializedSources, h.decodeInitialized, h.storeInitialized),
 		indexer.NewHandler(topicHash(TopicStartingCstMinLim), "CstDutchAuctionBeginningBidPriceMinLimitChanged", game, h.decodeCstMinLimitChanged, h.storeCstMinLimitChanged),
+		// V4 rename of the event above (same payload, new topic).
+		indexer.NewHandler(topicHash(TopicCstDutchAuctionOpeningPriceMinLimitChanged), "CstDutchAuctionOpeningPriceMinLimitChanged", game, h.decodeCstMinLimitChangedV4, h.storeCstMinLimitChanged),
 		// FundTransferFailed: the game emitted it on charity-donation failure
 		// before V3.1; the CST staking wallet still emits it when
 		// tryPerformMaintenance cannot forward its balance to charity.

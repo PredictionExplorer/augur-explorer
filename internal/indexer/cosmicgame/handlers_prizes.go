@@ -86,6 +86,59 @@ func (h *Handlers) decodeMainPrizeClaimedV3(lg *types.Log, elog *store.EthereumE
 	}, nil
 }
 
+// decodeMainPrizeClaimedV4 decodes the V4 shape of MainPrizeClaimed, which
+// inserts bidCstRewardAmount (the last bidder's accrued bid CST reward,
+// minted inside claimMainPrize) after cstPrizeAmount and therefore carries
+// its own topic. Everything else matches the V3 shape.
+func (h *Handlers) decodeMainPrizeClaimedV4(lg *types.Log, elog *store.EthereumEventLog) (*cgmodel.CGPrizeClaimEvent, error) {
+	if err := requireTopics(lg, 4); err != nil {
+		return nil, err
+	}
+	var raw struct {
+		EthPrizeAmount                       *big.Int
+		CstPrizeAmount                       *big.Int
+		BidCstRewardAmount                   *big.Int
+		PrizeNumCosmicSignatureNfts          *big.Int
+		TimeoutTimeToWithdrawSecondaryPrizes *big.Int
+	}
+	if err := h.gameV4ABI.UnpackIntoInterface(&raw, "MainPrizeClaimed", lg.Data); err != nil {
+		return nil, err
+	}
+	if raw.PrizeNumCosmicSignatureNfts == nil ||
+		!raw.PrizeNumCosmicSignatureNfts.IsInt64() ||
+		raw.PrizeNumCosmicSignatureNfts.Sign() <= 0 {
+		return nil, fmt.Errorf("invalid V4 main-prize NFT count %v", raw.PrizeNumCosmicSignatureNfts)
+	}
+	roundNum := lg.Topics[1].Big()
+	firstTokenID := lg.Topics[3].Big()
+	timeout := raw.TimeoutTimeToWithdrawSecondaryPrizes
+	if !roundNum.IsInt64() || roundNum.Sign() < 0 ||
+		!firstTokenID.IsInt64() || firstTokenID.Sign() < 0 ||
+		timeout == nil || !timeout.IsInt64() || timeout.Sign() < 0 {
+		return nil, errors.New("V4 main-prize integer exceeds int64")
+	}
+	numNFTs := raw.PrizeNumCosmicSignatureNfts.Int64()
+	if firstTokenID.Int64() > math.MaxInt64-(numNFTs-1) {
+		return nil, errors.New("V4 main-prize NFT range exceeds int64")
+	}
+
+	return &cgmodel.CGPrizeClaimEvent{
+		EvtId:        elog.EvtID,
+		BlockNum:     elog.BlockNum,
+		TimeStamp:    elog.TimeStamp,
+		TxId:         elog.TxID,
+		ContractAddr: lg.Address.String(),
+		RoundNum:     roundNum.Int64(),
+		TokenId:      firstTokenID.Int64(),
+		NumCSNfts:    numNFTs,
+		WinnerAddr:   ethcommon.BytesToAddress(lg.Topics[2][12:]).String(),
+		Timeout:      timeout.Int64(),
+		Amount:       raw.EthPrizeAmount.String(),
+		CstAmount:    raw.CstPrizeAmount.String(),
+		BidCstReward: raw.BidCstRewardAmount.String(),
+	}, nil
+}
+
 func (h *Handlers) storeMainPrizeClaimed(ctx context.Context, evt *cgmodel.CGPrizeClaimEvent) error {
 	h.log.Info("MainPrizeClaimed",
 		"evt_id", evt.EvtId, "round", evt.RoundNum, "winner", evt.WinnerAddr,

@@ -89,7 +89,7 @@ func (h *Handlers) cstBidRewards(
 // txID, or -1 when the transaction contains none (a standalone donation).
 func (h *Handlers) prizeRoundInTx(ctx context.Context, txID int64) (int64, error) {
 	evtList := make([]store.EthereumEventLog, 0, 1)
-	for _, topic := range []string{TopicPrizeClaimEvent, TopicPrizeClaimEventV3} {
+	for _, topic := range []string{TopicPrizeClaimEvent, TopicPrizeClaimEventV3, TopicPrizeClaimEventV4} {
 		events, err := h.store.EventsBySigAndTx(ctx, txID, topic[:8])
 		if err != nil {
 			return 0, fmt.Errorf("prizeRoundInTx(): %w", err)

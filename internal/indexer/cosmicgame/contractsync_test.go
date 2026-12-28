@@ -111,7 +111,7 @@ func TestReadDelayDurationPrefersV3(t *testing.T) {
 }
 
 func TestV3DriftRegistryUsesFinalNames(t *testing.T) {
-	parameters := buildContractParamSyncList(contractMechanicsV3)
+	parameters := buildContractParamSyncList(contractMechanicsV3, nil)
 	names := make([]string, 0, len(parameters))
 	tables := make([]string, 0, len(parameters))
 	for _, parameter := range parameters {
@@ -153,7 +153,7 @@ func TestV3DriftReaders(t *testing.T) {
 		Return("mainPrizeNumCosmicSignatureNfts", big.NewInt(3)))
 	opts := &bind.CallOpts{}
 	got := map[string]string{}
-	for _, parameter := range buildContractParamSyncList(contractMechanicsV3) {
+	for _, parameter := range buildContractParamSyncList(contractMechanicsV3, nil) {
 		switch parameter.table {
 		case "cg_adm_late_bid_dur_divisor",
 			"cg_adm_late_bid_premium_base_mul",
@@ -216,7 +216,7 @@ func TestDriftRegistryCoversEveryEventedScalar(t *testing.T) {
 	opts := &bind.CallOpts{}
 	for _, mechanics := range []int64{contractMechanicsV1, contractMechanicsV2, contractMechanicsV3} {
 		got := map[string]string{}
-		for _, parameter := range buildContractParamSyncList(mechanics) {
+		for _, parameter := range buildContractParamSyncList(mechanics, nil) {
 			if _, ok := want[parameter.table]; !ok {
 				continue
 			}
@@ -279,7 +279,7 @@ func TestContractDriftReaderFailurePaths(t *testing.T) {
 		t.Fatal("readCstReward without bindings succeeded")
 	}
 
-	v1Big := buildContractParamSyncList(contractMechanicsV1)[1]
+	v1Big := buildContractParamSyncList(contractMechanicsV1, nil)[1]
 	if _, err := v1Big.read(nil, nil, nil, opts); err == nil {
 		t.Fatal("V1 parameter reader without V1 binding succeeded")
 	}
@@ -288,7 +288,7 @@ func TestContractDriftReaderFailurePaths(t *testing.T) {
 		Return("cstDutchAuctionDuration", big.NewInt(1800)).
 		Return("cstDutchAuctionDurationChangeDivisor", big.NewInt(25)))
 	var durationParam contractParamSync
-	for _, parameter := range buildContractParamSyncList(contractMechanicsV2) {
+	for _, parameter := range buildContractParamSyncList(contractMechanicsV2, nil) {
 		if parameter.name == "cst_dutch_auction_duration" {
 			durationParam = parameter
 			break

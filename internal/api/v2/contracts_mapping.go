@@ -132,15 +132,27 @@ func mapContractConfiguration(snapshot contractstate.Snapshot) (ContractConfigur
 			return ContractConfiguration{}, fmt.Errorf("CST bid reward multiplier: %w", err)
 		}
 		result.CstBidRewardMultiplier = &multiplier
-	case 3:
-		if snapshot.CSTAuctionDurationChangeDivisor <= 0 {
-			return ContractConfiguration{}, errors.New("v3 mechanics lacks an auction-change divisor")
+	// V4 keeps the V3 configuration surface (the on-chain getter for the
+	// CST auction beginning-price floor was renamed, not removed) except
+	// for the CST auction duration-change divisor, which V4 retired: the
+	// duration is derived on-chain from the auction opening price and the
+	// price-decline multiplier, so the v4 variant omits the divisor field.
+	case 3, 4:
+		if snapshot.MechanicsVersion == 4 {
+			if snapshot.CSTAuctionDurationChangeDivisor != -1 {
+				return ContractConfiguration{}, errors.New("v4 mechanics carries a retired auction-change divisor")
+			}
+			result.MechanicsVersion = ContractMechanicsVersionV4
+		} else {
+			if snapshot.CSTAuctionDurationChangeDivisor <= 0 {
+				return ContractConfiguration{}, errors.New("v3 mechanics lacks an auction-change divisor")
+			}
+			result.MechanicsVersion = ContractMechanicsVersionV3
+			divisor := snapshot.CSTAuctionDurationChangeDivisor
+			result.CstDutchAuctionDurationChangeDivisor = &divisor
 		}
-		result.MechanicsVersion = ContractMechanicsVersionV3
 		result.CstBidRewardMode = CstBidRewardDynamic
 		result.CstRoundStartAuctionMode = CstRoundStartAuctionModeDurationSeconds
-		divisor := snapshot.CSTAuctionDurationChangeDivisor
-		result.CstDutchAuctionDurationChangeDivisor = &divisor
 		multiplier, err := requiredAmount(snapshot.BidCSTRewardMultiplier)
 		if err != nil {
 			return ContractConfiguration{}, fmt.Errorf("CST bid reward multiplier: %w", err)

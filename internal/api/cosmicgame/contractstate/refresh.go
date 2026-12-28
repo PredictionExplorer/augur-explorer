@@ -288,8 +288,13 @@ func (s *State) refreshConstants(ctx context.Context) {
 		cur.TreasurerAddr = addr
 	}
 	cur.MechanicsVersion = mechanics
-	if mechanics == mechanicsV3 {
-		v3Config, err := readV3Configuration(v3, &copts)
+	if mechanics == mechanicsV3 || mechanics == mechanicsV4 {
+		var v4 *gameV4Reader
+		if mechanics == mechanicsV4 {
+			reader := s.gameV4Reader()
+			v4 = &reader
+		}
+		v3Config, err := readV3Configuration(v3, v4, &copts)
 		if err != nil {
 			s.logf("Error reading V3 configuration: %v\n", err)
 			cur.V3 = V3Configuration{}
@@ -391,7 +396,7 @@ func (s *State) refreshVariables(ctx context.Context) {
 	}
 	var cstDuration, cstElapsed *big.Int
 	var cstDurationErr error
-	if cur.MechanicsVersion == mechanicsV3 && v3 != nil {
+	if (cur.MechanicsVersion == mechanicsV3 || cur.MechanicsVersion == mechanicsV4) && v3 != nil {
 		cstDuration, cstElapsed, cstDurationErr = v3.GetCstDutchAuctionDurations(&copts)
 	} else {
 		cstDuration, cstElapsed, cstDurationErr = v1.GetCstDutchAuctionDurations(&copts)
@@ -471,7 +476,16 @@ func (s *State) refreshVariables(ctx context.Context) {
 	} else {
 		cur.MainPrizeTimeIncrement = val.String()
 	}
-	if addr, err := v1.LastBidderAddress(&copts); err != nil {
+	// V4 retired the lastBidderAddress storage getter in favor of the
+	// getLastBidderAddress() view (derived from the bid history).
+	if cur.MechanicsVersion == mechanicsV4 {
+		if addr, err := s.gameV4Reader().getLastBidderAddress(&copts); err != nil {
+			// Keeps the previous address on failure (legacy behavior).
+			s.logf("Error at GetLastBidderAddress() call: %v\n", err)
+		} else {
+			cur.LastBidder = addr
+		}
+	} else if addr, err := v1.LastBidderAddress(&copts); err != nil {
 		// Keeps the previous address on failure (legacy behavior).
 		s.logf("Error at LastBidder() call: %v\n", err)
 	} else {
@@ -652,17 +666,32 @@ func configurationReady(snapshot Snapshot) bool {
 	case mechanicsV3:
 		return snapshot.CSTAuctionDurationChangeDivisor > 0 &&
 			cachedDecimalReady(snapshot.BidCSTRewardMultiplier) &&
-			cachedDecimalReady(snapshot.V3.RoundLateBidDurationDivisor) &&
-			snapshot.V3.RoundLateBidDurationSeconds > 0 &&
-			cachedDecimalReady(snapshot.V3.RoundLateBidPricePremiumAmountBaseMultiplier) &&
-			snapshot.V3.RoundLateBidPricePremiumAmountExponent >= 0 &&
-			snapshot.V3.MainPrizeNumCosmicSignatureNfts > 0 &&
-			cachedDecimalReady(snapshot.V3.CstDutchAuctionBeginningBidPriceMinLimit) &&
-			cachedDecimalReady(snapshot.V3.CstBidPriceDeclineMultiplier) &&
-			cachedDecimalReady(snapshot.V3.CstBidPriceDeclineMultiplierChangeDivisor)
+			v3ConfigurationReady(snapshot)
+	case mechanicsV4:
+		// V4 keeps the V3 configuration surface (one getter renamed) but
+		// retired the CST auction duration-change divisor: the duration is
+		// derived on-chain, so the divisor carries the V1-style -1 "not
+		// applicable" sentinel.
+		return snapshot.CSTAuctionDurationChangeDivisor == -1 &&
+			cachedDecimalReady(snapshot.BidCSTRewardMultiplier) &&
+			v3ConfigurationReady(snapshot)
 	default:
 		return false
 	}
+}
+
+// v3ConfigurationReady checks the V3-introduced configuration getters, which
+// V4 carries forward unchanged (the CST auction beginning-price floor getter
+// was renamed on-chain but keeps its snapshot field).
+func v3ConfigurationReady(snapshot Snapshot) bool {
+	return cachedDecimalReady(snapshot.V3.RoundLateBidDurationDivisor) &&
+		snapshot.V3.RoundLateBidDurationSeconds > 0 &&
+		cachedDecimalReady(snapshot.V3.RoundLateBidPricePremiumAmountBaseMultiplier) &&
+		snapshot.V3.RoundLateBidPricePremiumAmountExponent >= 0 &&
+		snapshot.V3.MainPrizeNumCosmicSignatureNfts > 0 &&
+		cachedDecimalReady(snapshot.V3.CstDutchAuctionBeginningBidPriceMinLimit) &&
+		cachedDecimalReady(snapshot.V3.CstBidPriceDeclineMultiplier) &&
+		cachedDecimalReady(snapshot.V3.CstBidPriceDeclineMultiplierChangeDivisor)
 }
 
 // CosmicGameBalanceEth reads the game contract's live ETH balance. It

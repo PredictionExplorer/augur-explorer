@@ -300,7 +300,7 @@ END $do$;
 
 CREATE TEMP TABLE tmap (sigs TEXT[], tbls TEXT[], label TEXT, sev TEXT) ON COMMIT DROP;
 INSERT INTO tmap VALUES
- (ARRAY['8c551ec2','9314e785'], ARRAY['cg_prize_claim'],          'MainPrizeClaimed (V2+V3)',          'ERROR'),
+ (ARRAY['8c551ec2','9314e785','a3dbd8c2'], ARRAY['cg_prize_claim'], 'MainPrizeClaimed (V2+V3+V4)',     'ERROR'),
  (ARRAY['bcb004d6','1d1f406c'], ARRAY['cg_bid'],                  'BidPlaced (V1+V2)',                 'ERROR'),
  (ARRAY['028a5264'],            ARRAY['cg_first_bid'],            'FirstBidPlacedInRound',             'ERROR'),
  (ARRAY['e32cacf2'],            ARRAY['cg_eth_donated'],          'EthDonated',                        'ERROR'),
@@ -368,7 +368,7 @@ INSERT INTO tmap VALUES
  (ARRAY['cb78cca7'],            ARRAY['cg_adm_late_bid_premium_exponent'],'RoundLateBidPremiumExponentChanged','ERROR'),
  (ARRAY['616bfcaa'],            ARRAY['cg_adm_main_prize_num_nfts'],'MainPrizeNumCosmicSignatureNftsChanged','ERROR'),
  (ARRAY['fdf6043c'],            ARRAY['cg_adm_eth_auclen'],       'EthDutchAuctionDurationDivisorChanged','ERROR'),
- (ARRAY['b6f6af60'],            ARRAY['cg_adm_eth_auc_endprice'], 'EthDutchAuctionEndingBidPriceDivisorChanged','ERROR'),
+ (ARRAY['b6f6af60','73674350'], ARRAY['cg_adm_eth_auc_endprice'], 'EthDutchAuctionEnding(Bid)PriceDivisorChanged (V3+V4 rename)','ERROR'),
  -- All three CST-bid-reward event variants store into cg_adm_erc20_reward
  -- (storeCstRewardForBiddingChange in handlers_admin.go).
  (ARRAY['70ad04ce','96978b83','40b9c59a'], ARRAY['cg_adm_erc20_reward'],'BidCstReward(Amount/Multiplier)Changed','ERROR'),
@@ -377,7 +377,7 @@ INSERT INTO tmap VALUES
  (ARRAY['157c413b'],            ARRAY['cg_adm_msg_len'],          'BidMessageLengthMaxLimitChanged',   'ERROR'),
  (ARRAY['27e2bd70'],            ARRAY['cg_adm_script_url'],       'NftGenerationScriptUrlChanged',     'ERROR'),
  (ARRAY['bdfd8152'],            ARRAY['cg_adm_base_uri_cs'],      'BaseUriChanged',                    'ERROR'),
- (ARRAY['4e8c80fe'],            ARRAY['cg_adm_cst_min_limit'],    'CstDutchAuctionBeginningBidPriceMinLimitChanged','ERROR'),
+ (ARRAY['4e8c80fe','84af9ea2'], ARRAY['cg_adm_cst_min_limit'],    'CstDutchAuctionBeginning/OpeningPriceMinLimitChanged (V3+V4 rename)','ERROR'),
  (ARRAY['b0868a72'],            ARRAY['cg_delay_duration'],       'DelayDurationBeforeRoundActivationChanged','ERROR');
 
 -- v3-only events: their tables exist only after the v3 migrations, and the
@@ -1201,6 +1201,9 @@ CREATE TEMP TABLE topic_names (sig TEXT PRIMARY KEY, name TEXT) ON COMMIT DROP;
 INSERT INTO topic_names VALUES
  ('8c551ec2','MainPrizeClaimed (V1/V2)'),
  ('9314e785','MainPrizeClaimed (V3)'),
+ ('a3dbd8c2','MainPrizeClaimed (V4)'),
+ ('73674350','EthDutchAuctionEndingPriceDivisorChanged (V4)'),
+ ('84af9ea2','CstDutchAuctionOpeningPriceMinLimitChanged (V4)'),
  ('bcb004d6','BidPlaced (legacy)'),
  ('1d1f406c','BidPlaced (V2)'),
  ('e32cacf2','EthDonated'),

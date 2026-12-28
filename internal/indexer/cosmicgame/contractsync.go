@@ -84,8 +84,11 @@ func CheckContractParamsDrift(
 	mechanics := probeContractMechanics(v1, v2, v3, opts)
 	v4 := newGameV4Caller(game, backend)
 	if mechanics == contractMechanicsV3 {
-		// V4 keeps every V3 getter; it is distinguished by its own.
-		if _, err := v4.artAuctionOpeningBid(opts); err == nil {
+		// V4 keeps every V3 probe getter; it is distinguished by its own.
+		// chronoStartTimeStamp() is a plain V4 storage getter, so it answers
+		// on every V4 deployment (artAuctionOpeningBid used to serve here
+		// but is tied to the art-auction configuration).
+		if _, err := v4.chronoStartTimeStamp(opts); err == nil {
 			mechanics = contractMechanicsV4
 		}
 	}
@@ -113,7 +116,7 @@ func CheckContractParamsDrift(
 		return nil
 	}
 
-	for _, parameter := range buildContractParamSyncList(mechanics) {
+	for _, parameter := range buildContractParamSyncList(mechanics, &v4) {
 		chainValue, err := parameter.read(v1, v2, v3, opts)
 		if err != nil {
 			logger.Warn("contract drift audit: parameter skipped",
@@ -196,7 +199,10 @@ func CheckContractParamsDrift(
 		}
 	}
 
-	if mechanics >= contractMechanicsV2 {
+	// V4 retired the CST auction duration-change divisor (the duration is
+	// derived on-chain from the auction opening price and the price-decline
+	// multiplier), so the audit covers it on V2/V3 only.
+	if mechanics == contractMechanicsV2 || mechanics == contractMechanicsV3 {
 		if value, err := v2.CstDutchAuctionDurationChangeDivisor(opts); err != nil {
 			logger.Warn("contract drift audit: parameter skipped",
 				"parameter", "cst_dutch_auction_duration_change_divisor", "err", err)
@@ -331,6 +337,37 @@ func (c gameV4Caller) chaosZeroMarket(opts *bind.CallOpts) (ethcommon.Address, e
 	return *abi.ConvertType(out[0], new(ethcommon.Address)).(*ethcommon.Address), nil
 }
 
+// chronoStartTimeStamp is the V4 merge of the retired
+// enduranceChampionStartTimeStamp/prevEnduranceChampionDuration pair; being
+// a plain V4 storage getter it doubles as the V4 presence probe.
+func (c gameV4Caller) chronoStartTimeStamp(opts *bind.CallOpts) (*big.Int, error) {
+	var out []any
+	if err := c.bound.Call(opts, &out, "chronoStartTimeStamp"); err != nil {
+		return nil, err
+	}
+	return abi.ConvertType(out[0], new(big.Int)).(*big.Int), nil
+}
+
+// ethDutchAuctionEndingPriceDivisor is the V4 rename of
+// ethDutchAuctionEndingBidPriceDivisor (same storage slot, new selector).
+func (c gameV4Caller) ethDutchAuctionEndingPriceDivisor(opts *bind.CallOpts) (*big.Int, error) {
+	var out []any
+	if err := c.bound.Call(opts, &out, "ethDutchAuctionEndingPriceDivisor"); err != nil {
+		return nil, err
+	}
+	return abi.ConvertType(out[0], new(big.Int)).(*big.Int), nil
+}
+
+// cstDutchAuctionOpeningPriceMinLimit is the V4 rename of
+// cstDutchAuctionBeginningBidPriceMinLimit (same storage slot, new selector).
+func (c gameV4Caller) cstDutchAuctionOpeningPriceMinLimit(opts *bind.CallOpts) (*big.Int, error) {
+	var out []any
+	if err := c.bound.Call(opts, &out, "cstDutchAuctionOpeningPriceMinLimit"); err != nil {
+		return nil, err
+	}
+	return abi.ConvertType(out[0], new(big.Int)).(*big.Int), nil
+}
+
 func readDelayDuration(
 	v1 *cgc.CosmicSignatureGame,
 	v2 *cgc.CosmicSignatureGameV2,
@@ -362,7 +399,7 @@ func readCstReward(
 	opts *bind.CallOpts,
 	mechanics int64,
 ) (string, error) {
-	// V4 keeps every V3 getter, so the V3 binding reads it there too.
+	// V4 keeps this V3 getter, so the V3 binding reads it there too.
 	if mechanics >= contractMechanicsV3 && v3 != nil {
 		value, err := v3.BidCstRewardAmountMultiplier(opts)
 		if err == nil {
@@ -384,7 +421,11 @@ func readCstReward(
 	return "", errors.New("cannot read CST bid reward configuration")
 }
 
-func buildContractParamSyncList(mechanics int64) []contractParamSync {
+// buildContractParamSyncList assembles the audited parameter set for the
+// probed mechanics generation. v4 carries the hand-written V4 getter
+// fragment for parameters whose getters the V4 upgrade renamed; it may be
+// nil below V4.
+func buildContractParamSyncList(mechanics int64, v4 *gameV4Caller) []contractParamSync {
 	v1Big := func(
 		read func(*cgc.CosmicSignatureGame, *bind.CallOpts) (*big.Int, error),
 	) func(
@@ -459,14 +500,30 @@ func buildContractParamSyncList(mechanics int64) []contractParamSync {
 			}),
 		},
 		{
+			// V4 renamed the getter to ethDutchAuctionEndingPriceDivisor
+			// (same storage slot, new selector).
 			name: "eth_dutch_auction_ending_bid_price_divisor", table: "cg_adm_eth_auc_endprice", column: "new_len",
 			read: v1Big(func(v1 *cgc.CosmicSignatureGame, opts *bind.CallOpts) (*big.Int, error) {
+				if mechanics >= contractMechanicsV4 {
+					if v4 == nil {
+						return nil, errors.New("V4 getter fragment unavailable")
+					}
+					return v4.ethDutchAuctionEndingPriceDivisor(opts)
+				}
 				return v1.EthDutchAuctionEndingBidPriceDivisor(opts)
 			}),
 		},
 		{
+			// V4 renamed the getter to cstDutchAuctionOpeningPriceMinLimit
+			// (same storage slot, new selector).
 			name: "cst_dutch_auction_beginning_bid_price_min_limit", table: "cg_adm_cst_min_limit", column: "min_limit",
 			read: v1Big(func(v1 *cgc.CosmicSignatureGame, opts *bind.CallOpts) (*big.Int, error) {
+				if mechanics >= contractMechanicsV4 {
+					if v4 == nil {
+						return nil, errors.New("V4 getter fragment unavailable")
+					}
+					return v4.cstDutchAuctionOpeningPriceMinLimit(opts)
+				}
 				return v1.CstDutchAuctionBeginningBidPriceMinLimit(opts)
 			}),
 		},

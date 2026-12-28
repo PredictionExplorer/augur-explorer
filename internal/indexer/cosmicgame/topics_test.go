@@ -153,6 +153,9 @@ func TestRegistryConstantsMatchABIEventIDs(t *testing.T) {
 
 		// V4 (in development), pinned against the hand-written fragments in
 		// contracts/cosmicgame/v4abi.go.
+		{TopicPrizeClaimEventV4, gameV4, "MainPrizeClaimed"},
+		{TopicEthDutchAuctionEndingPriceDivisorChangedV4, gameV4, "EthDutchAuctionEndingPriceDivisorChanged"},
+		{TopicCstDutchAuctionOpeningPriceMinLimitChanged, gameV4, "CstDutchAuctionOpeningPriceMinLimitChanged"},
 		{TopicArtAuctionConfigured, gameV4, "ArtAuctionConfigured"},
 		{TopicArtAuctionOpeningBidChanged, gameV4, "ArtAuctionOpeningBidChanged"},
 		{TopicArtAuctionNftsMinted, gameV4, "ArtAuctionNftsMinted"},

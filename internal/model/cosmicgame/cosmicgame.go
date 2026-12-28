@@ -53,6 +53,7 @@ type CGPrizeClaimEvent struct {
 	Timeout      int64
 	Amount       string
 	CstAmount    string
+	BidCstReward string // V4: last bidder's accrued bid CST reward minted on claim; "" before V4
 }
 
 // CGBidEvent records a BidPlaced contract event (one bid in a round). It

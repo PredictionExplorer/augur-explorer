@@ -2798,11 +2798,14 @@ components:
         Selects the mechanics-specific fields: v1 uses a fixed CST bid reward
         and auction divisor; v2 uses a dynamic reward multiplier and configured
         auction duration; v3 adds late-bid premiums, split rewards, multi-NFT
-        main prizes, and a derived CST auction duration.
+        main prizes, and a derived CST auction duration. v4 keeps the v3
+        configuration surface (the on-chain getter for the CST auction
+        beginning-price floor was renamed, not removed).
       enum:
         - v1
         - v2
         - v3
+        - v4
     CstBidRewardMode:
       type: string
       description: Fixed on v1 mechanics and dynamic on v2/v3 mechanics.
@@ -2878,6 +2881,38 @@ components:
               enum: [durationSeconds]
           not:
             required: [fixedCstBidRewardWei]
+        - title: V4 contract configuration
+          description: |
+            Same field surface as v3 with two exceptions: the
+            cstDutchAuctionBeginningBidPriceMinLimitWei value is read from the
+            renamed on-chain getter cstDutchAuctionOpeningPriceMinLimit(), and
+            cstDutchAuctionDurationChangeDivisor is absent because v4 retired
+            it (the CST auction duration is derived on-chain from the auction
+            opening price and the price-decline multiplier).
+          required:
+            - cstBidRewardMultiplier
+            - roundLateBidDurationDivisor
+            - roundLateBidDurationSeconds
+            - roundLateBidPricePremiumAmountBaseMultiplier
+            - roundLateBidPricePremiumAmountExponent
+            - mainPrizeNumCosmicSignatureNfts
+            - cstDutchAuctionBeginningBidPriceMinLimitWei
+            - cstBidPriceDeclineMultiplierWei
+            - cstBidPriceDeclineMultiplierChangeDivisor
+          properties:
+            mechanicsVersion:
+              type: string
+              enum: [v4]
+            cstBidRewardMode:
+              type: string
+              enum: [dynamic]
+            cstRoundStartAuctionMode:
+              type: string
+              enum: [durationSeconds]
+          not:
+            anyOf:
+              - required: [fixedCstBidRewardWei]
+              - required: [cstDutchAuctionDurationChangeDivisor]
       required:
         - mechanicsVersion
         - ethBidPriceIncreaseDivisor

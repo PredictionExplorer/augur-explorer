@@ -15,6 +15,7 @@ const (
 	mechanicsV1      int64 = 1
 	mechanicsV2      int64 = 2
 	mechanicsV3      int64 = 3
+	mechanicsV4      int64 = 4
 )
 
 func (s *State) mechanicsVersion() int64 {
@@ -68,7 +69,14 @@ func (s *State) resolveMechanicsVersion(
 		return cached
 	}
 
-	// Full newest-first probe.
+	// Full newest-first probe. chronoStartTimeStamp() exists only on V4 (it
+	// merged the retired V3 endurance-anchor getters), so it distinguishes
+	// V4 from V3, which keeps every other V3 probe getter.
+	if _, err := s.gameV4Reader().chronoStartTimeStamp(opts); err == nil {
+		s.setMechanicsVersion(mechanicsV4)
+		s.recordMechanicsFullProbe()
+		return mechanicsV4
+	}
 	if v3 != nil {
 		if _, err := v3.MainPrizeNumCosmicSignatureNfts(opts); err == nil {
 			s.setMechanicsVersion(mechanicsV3)
@@ -107,6 +115,9 @@ func (s *State) confirmMechanicsVersion(
 	opts *bind.CallOpts,
 ) bool {
 	switch cached {
+	case mechanicsV4:
+		_, err := s.gameV4Reader().chronoStartTimeStamp(opts)
+		return err == nil
 	case mechanicsV3:
 		if v3 != nil {
 			_, err := v3.MainPrizeNumCosmicSignatureNfts(opts)
@@ -156,7 +167,8 @@ func (s *State) roundStartCSTAuctionSetting(
 	opts *bind.CallOpts,
 ) int64 {
 	switch s.resolveMechanicsVersion(v1, v2, v3, opts) {
-	case mechanicsV3:
+	// V4 keeps these V3 getters unchanged, so the V3 binding still serves.
+	case mechanicsV3, mechanicsV4:
 		if v3 != nil {
 			duration, _, err := v3.GetCstDutchAuctionDurations(opts)
 			if err == nil {
@@ -196,6 +208,12 @@ func (s *State) cstAuctionDurationChangeDivisor(
 	switch s.resolveMechanicsVersion(v1, v2, v3, opts) {
 	case mechanicsV1:
 		return -1, true
+	case mechanicsV4:
+		// V4 retired the divisor (storage slot renamed to
+		// _retiredCstDutchAuctionDurationChangeDivisor): the CST auction
+		// duration is now derived from cstDutchAuctionOpeningPrice /
+		// cstBidPriceDeclineMultiplier. Report "not applicable" like V1.
+		return -1, true
 	case mechanicsV2:
 		if v2 != nil {
 			if value, err := v2.CstDutchAuctionDurationChangeDivisor(opts); err == nil {
@@ -222,7 +240,7 @@ func (s *State) tokenReward(
 	opts *bind.CallOpts,
 ) (string, error) {
 	switch s.resolveMechanicsVersion(v1, v2, v3, opts) {
-	case mechanicsV3:
+	case mechanicsV3, mechanicsV4:
 		if v3 != nil {
 			if value, err := v3.GetBidCstRewardAmount(opts); err == nil {
 				return value.String(), nil
@@ -251,7 +269,7 @@ func (s *State) bidCSTRewardConfiguration(
 	opts *bind.CallOpts,
 ) (fixedAmount, multiplier string, err error) {
 	switch s.resolveMechanicsVersion(v1, v2, v3, opts) {
-	case mechanicsV3:
+	case mechanicsV3, mechanicsV4:
 		if v3 != nil {
 			if value, callErr := v3.BidCstRewardAmountMultiplier(opts); callErr == nil {
 				return "", value.String(), nil
@@ -273,8 +291,15 @@ func (s *State) bidCSTRewardConfiguration(
 	return "", "", errors.New("cannot read CST bid reward configuration")
 }
 
+// readV3Configuration loads the V3-introduced configuration getters, which
+// all survive on V4. v4 must be non-nil exactly on V4 deployments: the V4
+// upgrade renamed cstDutchAuctionBeginningBidPriceMinLimit() to
+// cstDutchAuctionOpeningPriceMinLimit() (same storage slot, new selector),
+// so that one read goes through the V4 fragment while the snapshot keeps
+// its existing field.
 func readV3Configuration(
 	v3 *cg.CosmicSignatureGameV3,
+	v4 *gameV4Reader,
 	opts *bind.CallOpts,
 ) (V3Configuration, error) {
 	if v3 == nil {
@@ -315,9 +340,16 @@ func readV3Configuration(
 	if !ok || out.MainPrizeNumCosmicSignatureNfts <= 0 {
 		return out, errors.New("mainPrizeNumCosmicSignatureNfts is invalid")
 	}
-	value, err = v3.CstDutchAuctionBeginningBidPriceMinLimit(opts)
-	if err != nil {
-		return out, fmt.Errorf("cstDutchAuctionBeginningBidPriceMinLimit: %w", err)
+	if v4 != nil {
+		value, err = v4.cstDutchAuctionOpeningPriceMinLimit(opts)
+		if err != nil {
+			return out, fmt.Errorf("cstDutchAuctionOpeningPriceMinLimit: %w", err)
+		}
+	} else {
+		value, err = v3.CstDutchAuctionBeginningBidPriceMinLimit(opts)
+		if err != nil {
+			return out, fmt.Errorf("cstDutchAuctionBeginningBidPriceMinLimit: %w", err)
+		}
 	}
 	out.CstDutchAuctionBeginningBidPriceMinLimit = value.String()
 	value, err = v3.CstBidPriceDeclineMultiplier(opts)

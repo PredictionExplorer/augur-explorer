@@ -73,6 +73,22 @@ func (s *State) FetchLiveSpecialWinners(ctx context.Context) LiveSpecialWinners 
 
 	copts := bind.CallOpts{Context: ctx, BlockNumber: header.Number}
 
+	// V4 retired three of the getters below: the endurance-anchor pair
+	// enduranceChampionStartTimeStamp()/prevEnduranceChampionDuration()
+	// merged into chronoStartTimeStamp() (the contract maintains
+	// chronoStartTimeStamp == old start + old prev duration), and the
+	// lastBidderAddress storage getter became the getLastBidderAddress()
+	// view. Under V4 the merged anchor is served in the existing
+	// EnduranceChampionStartTimeStamp field with
+	// PrevEnduranceChampionDuration pinned to 0, so consumers that sum the
+	// pair keep the exact chrono-segment start without a wire change.
+	v1Bind, v2Bind, v3Bind := s.bindLiveReaders()
+	isV4 := s.resolveMechanicsVersion(v1Bind, v2Bind, v3Bind, &copts) == mechanicsV4
+	var v4 gameV4Reader
+	if isV4 {
+		v4 = s.gameV4Reader()
+	}
+
 	var (
 		champs struct {
 			EnduranceChampionAddress  ethcommon.Address
@@ -119,6 +135,17 @@ func (s *State) FetchLiveSpecialWinners(ctx context.Context) LiveSpecialWinners 
 	}()
 	go func() {
 		defer wg.Done()
+		if isV4 {
+			val, err := v4.chronoStartTimeStamp(&copts)
+			if err != nil {
+				recordErr("ChronoStartTimeStamp", err)
+				return
+			}
+			mu.Lock()
+			enduranceStartTs = val
+			mu.Unlock()
+			return
+		}
 		val, err := contract.EnduranceChampionStartTimeStamp(&copts)
 		if err != nil {
 			recordErr("EnduranceChampionStartTimeStamp", err)
@@ -130,6 +157,13 @@ func (s *State) FetchLiveSpecialWinners(ctx context.Context) LiveSpecialWinners 
 	}()
 	go func() {
 		defer wg.Done()
+		if isV4 {
+			// Folded into chronoStartTimeStamp on V4; keep the sum exact.
+			mu.Lock()
+			prevEnduranceDuration = big.NewInt(0)
+			mu.Unlock()
+			return
+		}
 		val, err := contract.PrevEnduranceChampionDuration(&copts)
 		if err != nil {
 			recordErr("PrevEnduranceChampionDuration", err)
@@ -141,6 +175,17 @@ func (s *State) FetchLiveSpecialWinners(ctx context.Context) LiveSpecialWinners 
 	}()
 	go func() {
 		defer wg.Done()
+		if isV4 {
+			val, err := v4.getLastBidderAddress(&copts)
+			if err != nil {
+				recordErr("GetLastBidderAddress", err)
+				return
+			}
+			mu.Lock()
+			lastBidder = val
+			mu.Unlock()
+			return
+		}
 		val, err := contract.LastBidderAddress(&copts)
 		if err != nil {
 			recordErr("LastBidderAddress", err)

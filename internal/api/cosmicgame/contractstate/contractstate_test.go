@@ -786,7 +786,7 @@ func TestMechanicsV3DetectionAndLatestConfiguration(t *testing.T) {
 
 func TestReadV3ConfigurationFailures(t *testing.T) {
 	t.Parallel()
-	if _, err := readV3Configuration(nil, &bind.CallOpts{}); err == nil {
+	if _, err := readV3Configuration(nil, nil, &bind.CallOpts{}); err == nil {
 		t.Fatal("nil V3 binding was accepted")
 	}
 	callFailure := func([]any) ([]any, error) { return nil, errors.New("forced V3 getter failure") }
@@ -824,7 +824,7 @@ func TestReadV3ConfigurationFailures(t *testing.T) {
 				t.Fatal(err)
 			}
 			_, _, v3 := state.bindLiveReaders()
-			if _, err := readV3Configuration(v3, &opts); err == nil {
+			if _, err := readV3Configuration(v3, nil, &opts); err == nil {
 				t.Fatal("invalid V3 configuration was accepted")
 			}
 		})

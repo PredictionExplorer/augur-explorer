@@ -45,8 +45,9 @@ func (r *Repo) InsertPrizeClaim(ctx context.Context, evt *cgmodel.CGPrizeClaimEv
 	}
 	query := "INSERT INTO cg_prize_claim(" +
 		"evtlog_id,block_num,time_stamp,tx_id,contract_aid," +
-		"round_num,token_id,num_cs_nfts,winner_aid,timeout,amount,cst_amount" +
-		") VALUES($1,$2,TO_TIMESTAMP($3),$4,$5,$6,$7,$8,$9,$10,$11,$12)"
+		"round_num,token_id,num_cs_nfts,winner_aid,timeout,amount,cst_amount," +
+		"bid_cst_reward" + // NULL before V4 (the event carried no such field)
+		") VALUES($1,$2,TO_TIMESTAMP($3),$4,$5,$6,$7,$8,$9,$10,$11,$12,NULLIF($13,'')::DECIMAL)"
 	_, err = r.q(ctx).Exec(ctx, query,
 		evt.EvtId,
 		evt.BlockNum,
@@ -60,6 +61,7 @@ func (r *Repo) InsertPrizeClaim(ctx context.Context, evt *cgmodel.CGPrizeClaimEv
 		evt.Timeout,
 		evt.Amount,
 		evt.CstAmount,
+		evt.BidCstReward,
 	)
 	return store.WrapError(op, err)
 }

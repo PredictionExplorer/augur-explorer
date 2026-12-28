@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"math/big"
 
 	ethcommon "github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/types"
@@ -1126,6 +1127,33 @@ func (h *Handlers) storeCstMinLimitChanged(ctx context.Context, evt *cgmodel.CGC
 		return err
 	}
 	return h.repo.InsertCstMinLimit(ctx, evt)
+}
+
+// V4 renamed two admin setting events ("beginning bid price" -> "opening
+// price", "ending bid price" -> "ending price"), changing their topic
+// hashes. The payloads are unchanged, so the decodes below feed the same
+// models and the same store handlers as their V3-era shapes.
+
+func (h *Handlers) decodeEthAuctionEndingPriceDivisorChangedV4(lg *types.Log, elog *store.EthereumEventLog) (*cgmodel.CGEthDutchAuctionEndingBidPriceDivisorChanged, error) {
+	var raw struct{ NewValue *big.Int }
+	if err := h.gameV4ABI.UnpackIntoInterface(&raw, "EthDutchAuctionEndingPriceDivisorChanged", lg.Data); err != nil {
+		return nil, err
+	}
+	evt := &cgmodel.CGEthDutchAuctionEndingBidPriceDivisorChanged{}
+	evt.EvtId, evt.BlockNum, evt.TxId, evt.TimeStamp, evt.Contract = adminEventBase(lg, elog)
+	evt.NewValue = raw.NewValue.String()
+	return evt, nil
+}
+
+func (h *Handlers) decodeCstMinLimitChangedV4(lg *types.Log, elog *store.EthereumEventLog) (*cgmodel.CGCstMinLimit, error) {
+	var raw struct{ NewValue *big.Int }
+	if err := h.gameV4ABI.UnpackIntoInterface(&raw, "CstDutchAuctionOpeningPriceMinLimitChanged", lg.Data); err != nil {
+		return nil, err
+	}
+	evt := &cgmodel.CGCstMinLimit{}
+	evt.EvtId, evt.BlockNum, evt.TxId, evt.TimeStamp, evt.Contract = adminEventBase(lg, elog)
+	evt.CstMinLimit = raw.NewValue.String()
+	return evt, nil
 }
 
 func (h *Handlers) decodeDelayDurationChanged(lg *types.Log, elog *store.EthereumEventLog) (*cgmodel.CGNextRoundDelayDuration, error) {
