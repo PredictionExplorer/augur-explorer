@@ -1,4 +1,15 @@
 /**
+ * !!! OUTDATED — targets the RETIRED art-auction iteration of V4. The current
+ * V4 (branch 20261109_v4, ac3ac592+) removed CosmicSignatureArtAuction and
+ * the ChaosZero market binding entirely and upgrades with plain
+ * reinitialize() instead of initializeV4(artAuction, chaosZeroMarket), so
+ * this script cannot run against the current contracts. It also predates the
+ * V4 requirement that at least one round completes ON V3 before the upgrade
+ * (the ETH Dutch-auction opening price derives from the previous round's
+ * first-bid raffle weight, zero for V2- rounds). For local V4 deployments
+ * use scripts/v4-upgrade-rehearsal/ in the backend repo; rewrite this script
+ * once the V4 contracts freeze.
+ *
  * Clean V4 installation: deploy the CosmicSignatureGame stack with its
  * production parameters, mirror the mainnet upgrade history (V1 round zero,
  * then V2 -> V3 -> V4 with the art auction), and stop — no dev timer

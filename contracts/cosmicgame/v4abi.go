@@ -14,14 +14,18 @@
 package cosmicgame
 
 // GameV4GettersABI carries the V4-only view functions the backend probes:
-// gamever detects a V4 deployment by artAuctionOpeningBid() answering, the
-// contractsync drift audit compares the getters against indexed history,
-// and the API contract-state cache reads the V4 replacements of getters the
-// upgrade removed or renamed — chronoStartTimeStamp() merges the retired
+// gamever, contractsync and the API contract-state cache all detect a V4
+// deployment by chronoStartTimeStamp() answering, the contractsync drift
+// audit compares the getters against indexed history, and the API
+// contract-state cache reads the V4 replacements of getters the upgrade
+// removed or renamed — chronoStartTimeStamp() merges the retired
 // enduranceChampionStartTimeStamp/prevEnduranceChampionDuration pair,
 // getLastBidderAddress() replaces the retired lastBidderAddress storage
-// getter (now derived from the round's bid history), and the two Dutch
-// auction getters carry the V4 "opening/ending price" terminology.
+// getter (now derived from the round's bid history), and the Dutch auction
+// getters carry the V4 "opening/ending price" terminology. The art-auction
+// entries (artAuctionOpeningBid/artAuction/chaosZeroMarket) belong to the
+// retired art-auction V4 iteration; the drift audit still probes them and
+// skips gracefully when absent, so they stay until V4 freezes.
 const GameV4GettersABI = `[
 {"type":"function","name":"artAuctionOpeningBid","stateMutability":"view","inputs":[],"outputs":[{"name":"","type":"uint256"}]},
 {"type":"function","name":"artAuction","stateMutability":"view","inputs":[],"outputs":[{"name":"","type":"address"}]},

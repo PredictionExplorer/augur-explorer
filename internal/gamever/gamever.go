@@ -12,8 +12,8 @@
 // the game version number. When the client cannot read storage, probing
 // version-specific view selectors decides instead:
 //
-//   - artAuctionOpeningBid() exists only on a V4 with its art auction
-//     configured.
+//   - chronoStartTimeStamp() exists only on V4 (it merged the V3
+//     endurance-anchor getter pair).
 //   - cstBidPriceDeclineMultiplier() exists only on V3 and later (v3.1
 //     decline-rate CST pricing).
 //   - cstDutchAuctionDuration() exists on V2 and later (V2 replaced the V1
@@ -42,9 +42,9 @@ const (
 	V2 Version = 2
 	V3 Version = 3
 	// V4 is in development: named by the reinitializer counter, or — on the
-	// selector-probing fallback — by artAuctionOpeningBid(), a getter only
-	// an auction-configured V4 has (probed through the hand-written
-	// GameV4GettersABI fragment until V4 ships and gets generated bindings).
+	// selector-probing fallback — by chronoStartTimeStamp(), the V4-only
+	// getter (probed through the hand-written GameV4GettersABI fragment
+	// until V4 ships and gets generated bindings).
 	V4 Version = 4
 )
 
@@ -101,8 +101,9 @@ func versionFromStorage(copts *bind.CallOpts, gameAddr common.Address, reader St
 // game contract is deployed at all, so RPC failures and wrong addresses
 // surface as errors instead of being misreported as V1.
 //
-// The selector fallback cannot tell an auction-less V4 from V3: V4 adds no
-// getter unless the art auction is configured (artAuctionOpeningBid).
+// The selector fallback tells V4 from V3 by chronoStartTimeStamp(), the
+// V4-only getter that merged the endurance-anchor pair (the art-auction
+// getters the earlier V4 iteration exposed are gone from the contracts).
 func Detect(copts *bind.CallOpts, gameAddr common.Address, client bind.ContractCaller) (Version, error) {
 	if reader, ok := client.(StorageReader); ok {
 		if version, ok := versionFromStorage(copts, gameAddr, reader); ok {
@@ -142,11 +143,12 @@ var v4GettersABI = func() abi.ABI {
 	return parsed
 }()
 
-// probeV4 reports whether the V4-only artAuctionOpeningBid() getter answers
-// at gameAddr. A revert (unrecognized selector) means the deployment is V3
-// or older.
+// probeV4 reports whether the V4-only chronoStartTimeStamp() getter answers
+// at gameAddr (V4 merged the enduranceChampionStartTimeStamp/
+// prevEnduranceChampionDuration pair into it; V3- has no such selector).
+// A revert (unrecognized selector) means the deployment is V3 or older.
 func probeV4(copts *bind.CallOpts, gameAddr common.Address, client bind.ContractCaller) bool {
 	bound := bind.NewBoundContract(gameAddr, v4GettersABI, client, nil, nil)
 	var out []any
-	return bound.Call(copts, &out, "artAuctionOpeningBid") == nil
+	return bound.Call(copts, &out, "chronoStartTimeStamp") == nil
 }
