@@ -17,7 +17,10 @@ SOLIDITY_REPO="${SOLIDITY_REPO:?set SOLIDITY_REPO to the Cosmic-Signature repo (
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-export CADDR="${CADDR:-0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512}"
+# Default: the V4-upgrade rehearsal game proxy (scripts/v4-upgrade-rehearsal;
+# deterministic across runs). The old V3 playground deployed the game at
+# 0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512 — override CADDR to target it.
+export CADDR="${CADDR:-0x9Fc5015413a62cAD539Fd0b82b6681F92612a627}"
 export BID_PRICE_ETH="${BID_PRICE_ETH:-1}"
 
 cd "$SOLIDITY_REPO"
