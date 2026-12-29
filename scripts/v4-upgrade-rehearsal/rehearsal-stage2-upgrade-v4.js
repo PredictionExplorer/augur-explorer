@@ -33,13 +33,24 @@ async function main() {
 	const report_ = JSON.parse(nodeFs.readFileSync(reportFilePath_, "utf8"));
 	const ownerSigner_ = new hre.ethers.Wallet(OWNER_PRIVATE_KEY, hre.ethers.provider);
 
-	// A V3-shaped view of the proxy. The V4 ABI is a superset for everything we touch here
-	// (per the flatten, V4 is ABI-identical to V3 apart from the version constant).
+	// The V4 ABI is no longer a V3 superset: V4 retired the lastBidderAddress
+	// storage getter (replaced by the getLastBidderAddress() view), merged the
+	// endurance-anchor getters into chronoStartTimeStamp(), and renamed the
+	// Dutch-auction opening/ending getters. Everything this script touches
+	// (roundNum, setRoundActivationTime, setPrizesWallet) kept its selector.
 	const gameFactoryV4_ = await hre.ethers.getContractFactory("CosmicSignatureGameV4", ownerSigner_);
 	const game_ = gameFactoryV4_.attach(report_.cosmicSignatureGameProxyAddress);
 
 	// Step 1. Open the maintenance window (upgrade authorizer requires an inactive round).
-	const lastBidderAddress_ = await game_.lastBidderAddress();
+	// This check runs PRE-upgrade, while the proxy still runs V3, whose
+	// lastBidderAddress() storage getter is absent from the V4 ABI — read it
+	// through a minimal V3-shaped fragment.
+	const gameV3View_ = new hre.ethers.Contract(
+		report_.cosmicSignatureGameProxyAddress,
+		["function lastBidderAddress() view returns (address)"],
+		ownerSigner_
+	);
+	const lastBidderAddress_ = await gameV3View_.lastBidderAddress();
 	if (lastBidderAddress_ !== hre.ethers.ZeroAddress) {
 		throw new Error(
 			`Round ${await game_.roundNum()} has bids (last bidder ${lastBidderAddress_}). ` +
