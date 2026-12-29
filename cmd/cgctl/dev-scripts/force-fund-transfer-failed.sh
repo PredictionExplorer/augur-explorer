@@ -93,7 +93,7 @@ if [ "$DEPLOY" = 1 ]; then
     echo "Deployed game proxy $CADDR. Register the new addresses in cg_contracts and (re)start cg-etl;"
     echo "the verification below polls for $ETL_WAIT_SEC seconds."
 fi
-export CADDR="${CADDR:-0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512}"
+export CADDR="${CADDR:-0x9Fc5015413a62cAD539Fd0b82b6681F92612a627}"
 
 echo "== Forcing FundTransferFailed from the CST staking wallet (game $CADDR, network $NETWORK)"
 JS_OUT="$(npx hardhat run "$SCRIPT_DIR/force-fund-transfer-failed.js" --network "$NETWORK" 2>&1)"

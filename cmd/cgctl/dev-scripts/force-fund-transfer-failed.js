@@ -35,7 +35,7 @@
  */
 const hre = global.hre ?? require("hardhat");
 
-const CADDR = process.env.CADDR || "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512";
+const CADDR = process.env.CADDR || "0x9Fc5015413a62cAD539Fd0b82b6681F92612a627";
 const BALANCE_ETH = process.env.BALANCE_ETH || "1";
 const FUND_TRANSFER_FAILED_TOPIC = hre.ethers.id("FundTransferFailed(string,address,uint256)");
 

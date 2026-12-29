@@ -22,7 +22,7 @@ if [ "$#" -lt 2 ] || [ "$#" -gt 4 ]; then
     echo ""
     echo "Example:"
     echo "  export PKEY_HEX=ac0974bec...f2ff80"
-    echo "  $0 0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512 1000000 120"
+    echo "  $0 0x9Fc5015413a62cAD539Fd0b82b6681F92612a627 1000000 120"
     exit 1
 fi
 

@@ -9,16 +9,20 @@
 # Overrides via env:
 #   RPC_URL   (default http://127.0.0.1:8545)
 #   PKEY_HEX  (default hardhat account 0)
-#   CADDR     (default 0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512)
+#   CADDR     (default 0x9Fc5015413a62cAD539Fd0b82b6681F92612a627)
 
 set -e -o pipefail
 
 AMOUNT_ETH="${1:-10}"
 
 export RPC_URL="${RPC_URL:-http://127.0.0.1:8545}"
+if [ "$RPC_URL" != "http://127.0.0.1:8545" ]; then
+    echo "NOTE: RPC_URL=$RPC_URL was inherited from the environment;" >&2
+    echo "      this script targets the LOCAL hardhat node by default — 'unset RPC_URL' if that's what you meant." >&2
+fi
 # Hardhat account 0 (0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266), a well-known dev key.
 export PKEY_HEX="${PKEY_HEX:-ac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}"
-CADDR="${CADDR:-0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512}"
+CADDR="${CADDR:-0x9Fc5015413a62cAD539Fd0b82b6681F92612a627}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CGCTL="$SCRIPT_DIR/../cgctl"
