@@ -1,4 +1,4 @@
-// Adjust the game's time parameters on a running dev chain (works on V2 and V3).
+// Adjust the game's time parameters on a running dev chain (works on V2, V3 and V4).
 //
 // Usage (from the Cosmic-Signature repo, so hardhat + artifacts resolve):
 //   CADDR=0x... TIME_INCREMENT_SEC=300 ROUND_DELAY_SEC=600 \
@@ -29,10 +29,17 @@ const hre = global.hre ?? require("hardhat");
 const CADDR = process.env.CADDR;
 const ACTIVATION_DELAY_SEC = BigInt(process.env.ACTIVATION_DELAY_SEC || "5");
 
+// The V4-upgrade rehearsal fixture (Cosmic-Signature src/ContractTestingHelpers.js)
+// owns the game with this fixed dev-only key (funded by rehearsal stage 1);
+// the old V3 playground used the node's account 0 instead.
+const FIXTURE_OWNER_PRIVATE_KEY = "0x76ca1febfcbf4447a32f397ba08d768582bb8fce17cc434f8b667c2a4c81ea50";
+
 const GAME_ABI = [
+    "function owner() view returns (address)",
     "function roundNum() view returns (uint256)",
     "function roundActivationTime() view returns (uint256)",
-    "function lastBidderAddress() view returns (address)",
+    "function lastBidderAddress() view returns (address)", // V3- only
+    "function getLastBidderAddress() view returns (address)", // V4+ only
     "function mainPrizeTimeIncrementInMicroSeconds() view returns (uint256)",
     "function delayDurationBeforeRoundActivation() view returns (uint256)",
     "function timeoutDurationToClaimMainPrize() view returns (uint256)",
@@ -54,17 +61,47 @@ async function printValues(game, header) {
     console.log(`  initialDurationUntilMainPrize   = ${incrementMicroSec / divisor} s (divisor=${divisor})`);
 }
 
+// The setters are onlyOwner; pick whichever available signer matches owner():
+// OWNER_PKEY_HEX (if set), the rehearsal fixture's fixed dev key, then the
+// node's unlocked accounts (the old playground's owner was account 0).
+async function resolveOwnerSigner(game) {
+    const ownerAddress = await game.owner();
+    const candidates = [];
+    if (process.env.OWNER_PKEY_HEX) {
+        candidates.push(new hre.ethers.Wallet(process.env.OWNER_PKEY_HEX, hre.ethers.provider));
+    }
+    candidates.push(new hre.ethers.Wallet(FIXTURE_OWNER_PRIVATE_KEY, hre.ethers.provider));
+    candidates.push(...await hre.ethers.getSigners());
+    for (const candidate of candidates) {
+        if (await candidate.getAddress() === ownerAddress) {
+            return candidate;
+        }
+    }
+    throw new Error(
+        `none of the available signers is the game owner ${ownerAddress} — set OWNER_PKEY_HEX`,
+    );
+}
+
 async function main() {
     if (!CADDR) {
         throw new Error("CADDR env var is required (game proxy address).");
     }
-    const [owner] = await hre.ethers.getSigners();
-    const game = new hre.ethers.Contract(CADDR, GAME_ABI, owner);
+    const readOnlyGame = new hre.ethers.Contract(CADDR, GAME_ABI, hre.ethers.provider);
+    const owner = await resolveOwnerSigner(readOnlyGame);
+    console.log(`owner signer = ${await owner.getAddress()}`);
+    const game = readOnlyGame.connect(owner);
     const g = { gasLimit: 30_000_000 };
 
     const roundNum = await game.roundNum();
     const activationTime = await game.roundActivationTime();
-    const lastBidder = await game.lastBidderAddress();
+    // V4 replaced the lastBidderAddress storage getter with the
+    // getLastBidderAddress() view; fall back for V3- chains.
+    let lastBidder;
+    try {
+        lastBidder = await game.getLastBidderAddress();
+    } catch {
+        lastBidder = await game.lastBidderAddress();
+    }
     // The chain may be idle (auto-mine, no interval mining), leaving the latest
     // block timestamp stale. The next transaction gets a wall-clock timestamp,
     // so judge round activity against wall-clock time.
