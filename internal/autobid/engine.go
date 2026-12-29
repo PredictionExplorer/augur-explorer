@@ -163,9 +163,13 @@ type Engine struct {
 	// take a trailing bidCstRewardAmountMinLimit argument); which one is
 	// used per bid is decided by gameVersion.
 	gameContractV23 *cgcontracts.CosmicSignatureGameV3
-	gameVersion     gamever.Version
-	rwalkContract   *rwcontracts.RWalk
-	prizesWallet    *cgcontracts.PrizesWallet
+	// gameV4Getters carries the V4-only view shapes (getLastBidderAddress
+	// replaced the retired lastBidderAddress storage getter); nil-safe via
+	// cgcontracts.LastBidderAddressAnyVersion.
+	gameV4Getters *cgcontracts.V4Getters
+	gameVersion   gamever.Version
+	rwalkContract *rwcontracts.RWalk
+	prizesWallet  *cgcontracts.PrizesWallet
 
 	privateKey *ecdsa.PrivateKey
 	address    common.Address
@@ -317,6 +321,7 @@ func (e *Engine) bindContracts(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("failed to instantiate CosmicGame contract: %w", err)
 	}
+	e.gameV4Getters, _ = cgcontracts.NewV4Getters(e.cfg.GameAddr, e.ethClient)
 	e.gameContractV23, err = cgcontracts.NewCosmicSignatureGameV3(e.cfg.GameAddr, e.ethClient)
 	if err != nil {
 		return fmt.Errorf("failed to instantiate CosmicGame V3 binding: %w", err)
@@ -479,7 +484,7 @@ func (e *Engine) refreshMarket(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("getting CST balance: %w", err)
 	}
-	m.LastBidder, err = e.gameContract.LastBidderAddress(opts)
+	m.LastBidder, err = cgcontracts.LastBidderAddressAnyVersion(opts, e.gameContract, e.gameV4Getters)
 	if err != nil {
 		return fmt.Errorf("getting last bidder: %w", err)
 	}

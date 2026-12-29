@@ -12,6 +12,8 @@ import (
 
 	"github.com/ethereum/go-ethereum/accounts/abi/bind"
 	"github.com/ethereum/go-ethereum/core/types"
+
+	cgcontracts "github.com/PredictionExplorer/augur-explorer/contracts/cosmicgame"
 )
 
 // sendBidWithEth submits an ETH bid using the call shape of the detected
@@ -365,7 +367,7 @@ func (e *Engine) handleMintReceipt(ctx context.Context, receipt *types.Receipt) 
 // logAfterBid reports whether the bot holds the last-bidder position after a
 // confirmed bid.
 func (e *Engine) logAfterBid(ctx context.Context, bidType string) {
-	lastBidder, err := e.gameContract.LastBidderAddress(callOpts(ctx))
+	lastBidder, err := cgcontracts.LastBidderAddressAnyVersion(callOpts(ctx), e.gameContract, e.gameV4Getters)
 	if err != nil {
 		e.logf("Error checking last bidder: %v", err)
 		return

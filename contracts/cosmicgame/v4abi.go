@@ -29,6 +29,7 @@ const GameV4GettersABI = `[
 {"type":"function","name":"chronoStartTimeStamp","stateMutability":"view","inputs":[],"outputs":[{"name":"","type":"uint256"}]},
 {"type":"function","name":"getLastBidderAddress","stateMutability":"view","inputs":[],"outputs":[{"name":"","type":"address"}]},
 {"type":"function","name":"cstDutchAuctionOpeningPriceMinLimit","stateMutability":"view","inputs":[],"outputs":[{"name":"","type":"uint256"}]},
+{"type":"function","name":"cstDutchAuctionOpeningPrice","stateMutability":"view","inputs":[],"outputs":[{"name":"","type":"uint256"}]},
 {"type":"function","name":"ethDutchAuctionEndingPriceDivisor","stateMutability":"view","inputs":[],"outputs":[{"name":"","type":"uint256"}]}
 ]`
 

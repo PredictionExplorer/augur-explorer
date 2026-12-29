@@ -547,7 +547,9 @@ func TestInfoCommandPerReadFailures(t *testing.T) {
 		{"getCstDutchAuctionDurations", "GetCstDutchAuctionDurations()"},
 		{"getEthDutchAuctionDurations", "GetEthDutchAuctionDurations()"},
 		{"cstDutchAuctionBeginningBidPrice", "CstDutchAuctionBeginningBidPrice()"},
-		{"ethDutchAuctionBeginningBidPrice", "EthDutchAuctionBeginningBidPrice()"},
+		// ethDutchAuctionBeginningBidPrice intentionally absent: V4 retired
+		// the getter (the opening price is derived), so a failing read is the
+		// supported V4 case and `info` reports it as derived instead of failing.
 		{"ethDutchAuctionEndingBidPriceDivisor", "EthDutchAuctionEndingBidPriceDivisor()"},
 		{"lastBidderAddress", "LastBidderAddress()"},
 		{"lastCstBidderAddress", "LastCstBidderAddress()"},

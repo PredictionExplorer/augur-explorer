@@ -62,6 +62,7 @@ func runInfo(cmd *cobra.Command, addrArg string) error {
 	}
 	gameV2, _ := cgcontracts.NewCosmicSignatureGameV2(gameAddr, net.Client)
 	gameV3, _ := cgcontracts.NewCosmicSignatureGameV3(gameAddr, net.Client)
+	gameV4, _ := cgcontracts.NewV4Getters(gameAddr, net.Client)
 
 	blockTime := int64(net.BlockTime) // #nosec G115 -- real chain timestamps fit int64; display-only CLI
 
@@ -72,12 +73,12 @@ func runInfo(cmd *cobra.Command, addrArg string) error {
 	if err != nil {
 		return err
 	}
-	if err := printBiddingPrices(w, out, game, gameV2, copts, blockTime); err != nil {
+	if err := printBiddingPrices(w, out, game, gameV2, gameV4, copts, blockTime); err != nil {
 		return err
 	}
 	printV2Parameters(out, gameV2, copts, timeoutMainPrize)
 	printV3Parameters(w, out, game, gameV3, copts)
-	if err := printChampions(out, game, copts); err != nil {
+	if err := printChampions(out, game, gameV4, copts); err != nil {
 		return err
 	}
 	if err := printPrizeDistribution(cmd, w, out, net, game, gameAddr, copts); err != nil {
@@ -212,7 +213,7 @@ func printTiming(out ethtx.Output, game *cgcontracts.CosmicSignatureGame, copts 
 	return timeoutMainPrize, nil
 }
 
-func printBiddingPrices(w io.Writer, out ethtx.Output, game *cgcontracts.CosmicSignatureGame, gameV2 *cgcontracts.CosmicSignatureGameV2, copts *bind.CallOpts, blockTime int64) error {
+func printBiddingPrices(w io.Writer, out ethtx.Output, game *cgcontracts.CosmicSignatureGame, gameV2 *cgcontracts.CosmicSignatureGameV2, gameV4 *cgcontracts.V4Getters, copts *bind.CallOpts, blockTime int64) error {
 	nextBidPrice, err := game.NextEthBidPrice(copts)
 	if err != nil {
 		return fmt.Errorf("NextEthBidPrice(): %w", err)
@@ -257,17 +258,28 @@ func printBiddingPrices(w io.Writer, out ethtx.Output, game *cgcontracts.CosmicS
 	if err != nil {
 		return fmt.Errorf("GetEthDutchAuctionDurations(): %w", err)
 	}
+	// V4 renamed cstDutchAuctionBeginningBidPrice to cstDutchAuctionOpeningPrice.
 	cstDutchBeginPrice, err := game.CstDutchAuctionBeginningBidPrice(copts)
-	if err != nil {
-		return fmt.Errorf("CstDutchAuctionBeginningBidPrice(): %w", err)
+	if err != nil && gameV4 != nil {
+		cstDutchBeginPrice, err = gameV4.CstDutchAuctionOpeningPrice(copts)
 	}
-	ethDutchBeginPrice, err := game.EthDutchAuctionBeginningBidPrice(copts)
 	if err != nil {
-		return fmt.Errorf("EthDutchAuctionBeginningBidPrice(): %w", err)
+		return fmt.Errorf("CstDutchAuctionBeginningBidPrice()/cstDutchAuctionOpeningPrice(): %w", err)
 	}
+	// V4 made the ETH Dutch auction opening price private — it is derived from
+	// the previous round's first-bid raffle weight, with no getter. nil means
+	// "not readable on this version".
+	ethDutchBeginPrice, errEthBegin := game.EthDutchAuctionBeginningBidPrice(copts)
+	if errEthBegin != nil {
+		ethDutchBeginPrice = nil
+	}
+	// V4 renamed ethDutchAuctionEndingBidPriceDivisor to ethDutchAuctionEndingPriceDivisor.
 	ethDutchEndingDivisor, err := game.EthDutchAuctionEndingBidPriceDivisor(copts)
+	if err != nil && gameV4 != nil {
+		ethDutchEndingDivisor, err = gameV4.EthDutchAuctionEndingPriceDivisor(copts)
+	}
 	if err != nil {
-		return fmt.Errorf("EthDutchAuctionEndingBidPriceDivisor(): %w", err)
+		return fmt.Errorf("EthDutchAuctionEndingBidPriceDivisor()/ethDutchAuctionEndingPriceDivisor(): %w", err)
 	}
 
 	out.Section("BIDDING / PRICES")
@@ -286,10 +298,15 @@ func printBiddingPrices(w io.Writer, out ethtx.Output, game *cgcontracts.CosmicS
 		fmt.Fprintf(w, "%-28s= %s CST\n", "CST reward per bid (fixed)", ethtx.WeiToEthText(cstRewardFixed))
 	}
 	out.KeyValue("ETH Dutch auction elapsed/total", fmt.Sprintf("%v / %v", ethAuctionElapsed.String(), ethAuctionDuration.String()))
-	out.KeyValueEth("ETH Dutch auction begin price", ethDutchBeginPrice)
-	if ethDutchBeginPrice.Sign() == 0 {
-		fmt.Fprintf(w, "%-28s  ^ when 0, contract uses a minimum floor (e.g. 0.0001 ETH); effective price = NextEthBidPrice (auction) above\n", "")
-		fmt.Fprintf(w, "%-28s    (stored begin price is only set after first bid; getter returns min until then)\n", "")
+	if ethDutchBeginPrice != nil {
+		out.KeyValueEth("ETH Dutch auction begin price", ethDutchBeginPrice)
+		if ethDutchBeginPrice.Sign() == 0 {
+			fmt.Fprintf(w, "%-28s  ^ when 0, contract uses a minimum floor (e.g. 0.0001 ETH); effective price = NextEthBidPrice (auction) above\n", "")
+			fmt.Fprintf(w, "%-28s    (stored begin price is only set after first bid; getter returns min until then)\n", "")
+		}
+	} else {
+		out.KeyValue("ETH Dutch auction begin price",
+			"derived (V4: previous round's first-bid raffle weight x2; no getter)")
 	}
 	out.KeyValue("ETH Dutch auction end divisor", ethDutchEndingDivisor)
 	// CST auction: contract may return (duration, startTimestamp) not
@@ -396,8 +413,29 @@ func printV3Parameters(w io.Writer, out ethtx.Output, game *cgcontracts.CosmicSi
 	}
 }
 
-func printChampions(out ethtx.Output, game *cgcontracts.CosmicSignatureGame, copts *bind.CallOpts) error {
-	lastBidder, err := game.LastBidderAddress(copts)
+// enduranceAnchor reads the endurance-champion anchor on any game version:
+// V4 exposes the merged chronoStartTimeStamp() (reported with a zero previous
+// duration); V3- exposes the enduranceChampionStartTimeStamp /
+// prevEnduranceChampionDuration pair.
+func enduranceAnchor(game *cgcontracts.CosmicSignatureGame, gameV4 *cgcontracts.V4Getters, copts *bind.CallOpts) (*big.Int, *big.Int, error) {
+	if gameV4 != nil {
+		if chronoStart, err := gameV4.ChronoStartTimeStamp(copts); err == nil {
+			return chronoStart, big.NewInt(0), nil
+		}
+	}
+	enduranceStartTs, err := game.EnduranceChampionStartTimeStamp(copts)
+	if err != nil {
+		return nil, nil, fmt.Errorf("EnduranceChampionStartTimeStamp(): %w", err)
+	}
+	prevEnduranceDuration, err := game.PrevEnduranceChampionDuration(copts)
+	if err != nil {
+		return nil, nil, fmt.Errorf("PrevEnduranceChampionDuration(): %w", err)
+	}
+	return enduranceStartTs, prevEnduranceDuration, nil
+}
+
+func printChampions(out ethtx.Output, game *cgcontracts.CosmicSignatureGame, gameV4 *cgcontracts.V4Getters, copts *bind.CallOpts) error {
+	lastBidder, err := cgcontracts.LastBidderAddressAnyVersion(copts, game, gameV4)
 	if err != nil {
 		return fmt.Errorf("LastBidderAddress(): %w", err)
 	}
@@ -409,13 +447,13 @@ func printChampions(out ethtx.Output, game *cgcontracts.CosmicSignatureGame, cop
 	if err != nil {
 		return fmt.Errorf("TryGetCurrentChampions(): %w", err)
 	}
-	enduranceStartTs, err := game.EnduranceChampionStartTimeStamp(copts)
+	// V4 merged the endurance anchor pair into chronoStartTimeStamp()
+	// (chronoStart == old start + old previous duration), so under V4 report
+	// the merged anchor with a zero previous duration — sums stay exact,
+	// matching the backend contract-state convention.
+	enduranceStartTs, prevEnduranceDuration, err := enduranceAnchor(game, gameV4, copts)
 	if err != nil {
-		return fmt.Errorf("EnduranceChampionStartTimeStamp(): %w", err)
-	}
-	prevEnduranceDuration, err := game.PrevEnduranceChampionDuration(copts)
-	if err != nil {
-		return fmt.Errorf("PrevEnduranceChampionDuration(): %w", err)
+		return err
 	}
 
 	out.Section("CURRENT BIDDERS / CHAMPIONS")

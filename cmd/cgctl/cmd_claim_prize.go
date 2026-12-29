@@ -63,7 +63,8 @@ func runClaimPrize(cmd *cobra.Command, verbose bool, addrArg string) error {
 	if err != nil {
 		return fmt.Errorf("getting round number: %w", err)
 	}
-	lastBidder, err := game.LastBidderAddress(copts)
+	gameV4, _ := cgcontracts.NewV4Getters(gameAddr, s.Net.Client)
+	lastBidder, err := cgcontracts.LastBidderAddressAnyVersion(copts, game, gameV4)
 	if err != nil {
 		return fmt.Errorf("getting last bidder: %w", err)
 	}

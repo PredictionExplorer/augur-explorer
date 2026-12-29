@@ -99,7 +99,8 @@ func runBid(cmd *cobra.Command, verbose bool, args []string) error {
 	if futurePrice, errAdv := game.GetNextEthBidPriceAdvanced(copts, big.NewInt(quoteOffset)); errAdv == nil && futurePrice.Cmp(bidPrice) > 0 {
 		bidPrice = futurePrice
 	}
-	lastBidder, err := game.LastBidderAddress(copts)
+	gameV4Getters, _ := cgcontracts.NewV4Getters(gameAddr, s.Net.Client)
+	lastBidder, err := cgcontracts.LastBidderAddressAnyVersion(copts, game, gameV4Getters)
 	if err != nil {
 		return fmt.Errorf("getting last bidder: %w", err)
 	}
