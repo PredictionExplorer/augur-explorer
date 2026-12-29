@@ -101,6 +101,14 @@ async function main() {
 	await waitForTransactionReceipt(
 		gameV4Proxy_.setRoundActivationTime(BigInt(latestBlock_.timestamp) + 5n)
 	);
+	// Same live-node quirk stage 1 compensates for: eth_call/estimateGas run
+	// against the latest mined block, whose timestamp is still a few seconds
+	// before the activation time just set. Bump time past it and mine one
+	// block, or views stay "before activation" until the next transaction —
+	// and in an ENABLE_ASSERTS build getNextEthBidPrice() then reverts with
+	// panic 0x1 instead of returning a price.
+	await hre.ethers.provider.send("evm_increaseTime", [30]);
+	await hre.ethers.provider.send("evm_mine");
 	console.info("Round reactivated; the game is live on V4.");
 
 	report_.cosmicSignatureGameV4ImplementationAddress = v4ImplementationAddress_;

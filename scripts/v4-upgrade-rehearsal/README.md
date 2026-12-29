@@ -12,8 +12,13 @@ What the rehearsal does, in mainnet order:
    Hardhat node on port **8545** (the regular playground on 8545 is untouched);
    deploys V1 from the Cosmic-Signature repo's `codebase-snapshots` artifacts,
    completes round 0 (bid + main-prize claim), upgrades the proxy to V2 then V3
-   (each `reinitialize`), activates round 1. The game is then exactly where
-   mainnet will be on upgrade day: live on V3 with history behind it.
+   (each `reinitialize`), then completes round 1 ON V3 and activates round 2.
+   The V3-played round is required: V4 derives the ETH Dutch-auction opening
+   price from the previous round's first-bid raffle weight, which rounds played
+   on V2- leave at zero (Comment-202612176) — without it the first post-upgrade
+   `getNextEthBidPrice()` hits `assert(ethDutchAuctionOpeningPrice_ > 0)`
+   (panic 0x1) in an `ENABLE_ASSERTS` build. The game is then exactly where
+   mainnet will be on upgrade day: live on V3 with V3-played history behind it.
 2. **Observers**: the regular local `cosmicgame` DB is wiped and re-created,
    and the usual cg-etl + apiserver + frontend are pointed at the rehearsal
    chain (see below).
@@ -78,12 +83,29 @@ npm run dev
 - Frontend keeps serving; a post-upgrade bid (`rehearsal-test-bid.js`) shows up
   in the ETL log and the API.
 
+## Rehearsal-chain anachronism: "V3" already carries V4 getter names
+
+Upstream commits `c6be6c76`/`eea4ba7e` refreshed the codebase snapshots with
+the V4 Dutch-auction renames, so the rehearsal chain's V3 exposes
+`ethDutchAuctionEndingPriceDivisor`/`cstDutchAuctionOpeningPriceMinLimit` —
+unlike mainnet V3, which has the original
+`ethDutchAuctionEndingBidPriceDivisor`/`cstDutchAuctionBeginningBidPriceMinLimit`
+selectors (verified against the live proxy on 2026-12-29). Consequences,
+pre-upgrade only: the ETL's startup drift audit logs two
+"parameter skipped … reverted without a reason" warnings for those parameters,
+and the apiserver's V3 configuration snapshot can't fully populate. Harmless
+for the rehearsal (both resolve once stage 2 flips the chain to V4), and not a
+backend bug — production V3 answers the old selectors.
+
 ## Live-node quirks the scripts already compensate for
 
 (the test helpers assume the in-process network)
 
 - `eth_call`/`estimateGas` run against the latest block, so an immediate bid
-  after the fixture can be "before activation" → stage 1 bumps time 30 s.
+  after the fixture can be "before activation" → stage 1 bumps time 30 s, and
+  stage 2 does the same after reactivating the round (in an `ENABLE_ASSERTS`
+  build, `getNextEthBidPrice()` reverts with panic 0x1 while inactive, which
+  would make `rehearsal-test-bid.js` fail).
 - An immediate implementation-slot read can race the just-sent upgrade
   transaction → both stages poll the EIP-1967 slot until it changes instead of
   asserting one read.

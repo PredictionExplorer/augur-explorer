@@ -6,8 +6,11 @@
  * Deploys the full Cosmic Signature stack on an already-running Hardhat node
  * exactly the way mainnet got there: V1 from the codebase snapshot artifacts,
  * round 0 completed (bid + claim), then proxy upgrades to V2 and V3
- * (each `reinitialize`). Finishes by activating round 1 so the game is
- * immediately playable on V3 — the state mainnet will be in on upgrade day.
+ * (each `reinitialize`), then round 1 completed ON V3 — V4 derives the ETH
+ * Dutch-auction opening price from the previous round's first-bid raffle
+ * weight, which only V3+ records (Comment-202612176), so mainnet-fidelity
+ * requires a V3-played round behind the upgrade. Finishes by activating
+ * round 2 so the game is immediately playable on V3.
  *
  * Requires a FRESH Hardhat node (the fixture warps the chain clock to a fixed
  * date and refuses to run on a chain that is already past it) and a fresh
@@ -99,11 +102,41 @@ async function main() {
 		v2_.implementationAddress_
 	);
 
-	// Activate round 1 "now" so the game is playable on V3 right away.
+	// Activate round 1 "now".
+	const round1Block_ = await hre.ethers.provider.getBlock("latest");
+	await waitForTransactionReceipt(
+		v3_.proxy_.connect(contracts_.ownerSigner).setRoundActivationTime(BigInt(round1Block_.timestamp) + 5n)
+	);
+
+	// V4 derives the ETH Dutch-auction opening price from the previous round's
+	// first bid's raffle weight, and rounds played on V2- leave that weight at
+	// zero (Comment-202503084, Comment-202612176). So at least one round must
+	// complete ON V3 before the V4 upgrade — exactly like mainnet, where all
+	// recent rounds ran on V3. Complete round 1 here: bid, warp to the main
+	// prize time, claim. (The time bumps/mines work around the live-node
+	// quirk: eth_call/estimateGas run against the latest mined block.)
+	await hre.ethers.provider.send("evm_increaseTime", [30]);
+	await hre.ethers.provider.send("evm_mine");
+	const bidderSigner_ = contracts_.signers[1];
+	const gameV3_ = v3_.proxy_;
+	const ethBidPrice_ = await gameV3_.getNextEthBidPrice();
+	await waitForTransactionReceipt(
+		gameV3_.connect(bidderSigner_).bidWithEth(-1n, "rehearsal bid on V3", 0n, { value: ethBidPrice_ * 12n / 10n })
+	);
+	const mainPrizeTime_ = await gameV3_.mainPrizeTime();
+	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(mainPrizeTime_) + 1]);
+	await hre.ethers.provider.send("evm_mine");
+	await waitForTransactionReceipt(gameV3_.connect(bidderSigner_).claimMainPrize());
+	console.info("Round 1 completed on V3 (bid + main prize claim).");
+
+	// Activate round 2 "now" so the game is immediately playable on V3 (the
+	// claim scheduled it delayBeforeRoundActivation ahead).
 	const latestBlock_ = await hre.ethers.provider.getBlock("latest");
 	await waitForTransactionReceipt(
 		v3_.proxy_.connect(contracts_.ownerSigner).setRoundActivationTime(BigInt(latestBlock_.timestamp) + 5n)
 	);
+	await hre.ethers.provider.send("evm_increaseTime", [30]);
+	await hre.ethers.provider.send("evm_mine");
 
 	const report_ = {
 		chainId: Number((await hre.ethers.provider.getNetwork()).chainId),
@@ -124,7 +157,7 @@ async function main() {
 	};
 	const reportFilePath_ = nodePath.join(__dirname, "rehearsal-report.json");
 	nodeFs.writeFileSync(reportFilePath_, JSON.stringify(report_, null, "\t") + "\n");
-	console.info("Stage 1 done. The game proxy is running CosmicSignatureGameV3, round 1 activates in ~5 s.");
+	console.info("Stage 1 done. The game proxy is running CosmicSignatureGameV3; rounds 0 (V1) and 1 (V3) are complete; round 2 is live.");
 	console.info(JSON.stringify(report_, null, "\t"));
 }
 
