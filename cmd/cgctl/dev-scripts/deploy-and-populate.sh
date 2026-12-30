@@ -13,6 +13,20 @@
 # CHAOSZERO_DIR to point at a built ChaosZero checkout.
 set -e
 
+# Build-mode env, same convention as scripts/v4-upgrade-rehearsal/rehearsal.bash:
+# the V4-era repo compiles through its preprocessor, and mixing build modes
+# between the node, this deploy and populate invalidates artifacts mid-run.
+# Each can be overridden from the caller's environment.
+export HARDHAT_MODE_CODE="${HARDHAT_MODE_CODE:-2}"
+export ENABLE_HARDHAT_PREPROCESSOR="${ENABLE_HARDHAT_PREPROCESSOR:-true}"
+export ENABLE_ASSERTS="${ENABLE_ASSERTS:-true}"
+export ENABLE_SMTCHECKER="${ENABLE_SMTCHECKER:-1}"
+# A fresh TMPDIR per deployment: the OpenZeppelin upgrades manifest in there
+# must not leak between chains (a stale manifest on a fresh chain breaks
+# upgradeProxy). Override by exporting OZ_TMPDIR.
+export TMPDIR="${OZ_TMPDIR:-$(mktemp -d /tmp/cosmic-deploy-oz.XXXXXX)}"
+echo "OpenZeppelin upgrades TMPDIR: $TMPDIR"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 POPULATE_JS="$SCRIPT_DIR/populate.js"
 DEPLOY_DEV_JS="$SCRIPT_DIR/deploy-dev-and-samp.js"

@@ -1,5 +1,15 @@
 /**
- * populate.js — V3 full-coverage backend test-data generator.
+ * populate.js — V3/V4 full-coverage backend test-data generator.
+ *
+ * Works against a V3 or a current V4 game (probed on-chain); the two Dutch
+ * auction parameter families the V4 upgrade renamed
+ * (ethDutchAuctionEndingBidPriceDivisor -> ethDutchAuctionEndingPriceDivisor,
+ * cstDutchAuctionBeginningBidPriceMinLimit -> cstDutchAuctionOpeningPriceMinLimit)
+ * are resolved per version, as are their Changed events. The art-auction
+ * section of the earlier V4 iteration is gone with the art auction itself
+ * (the current V4 removed it entirely). V4 also replaced the catch-all
+ * ArbitrumError with per-call Arb*CallFailed events (soft-expected, they
+ * only fire where the Arbitrum precompiles are missing, i.e. on Hardhat).
  *
  * Purpose: emit at least one instance of EVERY event the backend indexer
  * dispatches (internal/indexer/cosmicgame/registry.go), except the groups
@@ -45,6 +55,9 @@ require("./rpc-helpers.js");
 // deploys the production ChaosZero contracts on top of THIS game so the
 // market rounds are the same rounds the cosmicgame ETL indexes, then
 // interleaves asserted betting activity between the steps below.
+// NOTE: built for the V3 game / art-auction-era V4 (which funded the market
+// from claims); the current V4 dropped the ChaosZero binding, so this mode
+// is untested against V4 — expect the funding-dependent phases to need work.
 const czSim = require("./chaoszero-sim.js");
 
 // ---------------------------------------------------------------------------
@@ -165,7 +178,8 @@ async function getGame() {
         console.log("CADDR environment variable does not contain the CosmicSignatureGame proxy address.");
         process.exit(1);
     }
-    // Attach the newest game ABI available (mainnet proxy runs V3).
+    // Attach the newest game ABI available (the deploy scripts upgrade the
+    // proxy as far as the repo's artifacts allow, so ABI and proxy match).
     for (const name of ["CosmicSignatureGameV4", "CosmicSignatureGameV3", "CosmicSignatureGameV2", "CosmicSignatureGame"]) {
         try { return await ethers.getContractAt(name, addr); } catch (e) { /* not in this repo */ }
     }
@@ -300,7 +314,8 @@ async function inInactiveWindow(game, owner, fn) {
 // so the backend's integer columns see large-but-storable extremes.
 // ---------------------------------------------------------------------------
 const NUMERIC_PARAMS = [
-    // [getterName, setterName, extremeValue]
+    // [getterName, setterName, extremeValue] — V3 names; buildNumericParams()
+    // swaps in the V4 renames where the probe says the proxy runs V4.
     ["delayDurationBeforeRoundActivation", "setDelayDurationBeforeRoundActivation", 4611686018427387904n],
     ["ethDutchAuctionDurationDivisor", "setEthDutchAuctionDurationDivisor", 4611686018427387904n],
     ["ethDutchAuctionEndingBidPriceDivisor", "setEthDutchAuctionEndingBidPriceDivisor", 4611686018427387904n],
@@ -346,9 +361,26 @@ const ADDRESS_PARAMS = [
     // prizesWallet is genuinely replaced in its own section.
 ];
 
-async function adminSweep(game, owner) {
+// The V4 upgrade renamed two Dutch-auction parameter families (getter,
+// setter AND Changed event); everything else in the sweep kept its V3 name.
+const V4_PARAM_RENAMES = {
+    ethDutchAuctionEndingBidPriceDivisor:
+        ["ethDutchAuctionEndingPriceDivisor", "setEthDutchAuctionEndingPriceDivisor"],
+    cstDutchAuctionBeginningBidPriceMinLimit:
+        ["cstDutchAuctionOpeningPriceMinLimit", "setCstDutchAuctionOpeningPriceMinLimit"],
+};
+
+function buildNumericParams(isV4) {
+    if (!isV4) return NUMERIC_PARAMS;
+    return NUMERIC_PARAMS.map(([getter, setter, extreme]) => {
+        const renamed = V4_PARAM_RENAMES[getter];
+        return renamed ? [renamed[0], renamed[1], extreme] : [getter, setter, extreme];
+    });
+}
+
+async function adminSweep(game, owner, isV4) {
     const g = { gasLimit: 1000000 };
-    for (const [getter, setter, extreme] of NUMERIC_PARAMS) {
+    for (const [getter, setter, extreme] of buildNumericParams(isV4)) {
         const original = await game[getter]();
         try {
             await TX(game.connect(owner)[setter](extreme, g));
@@ -383,7 +415,11 @@ async function main() {
     const stakingCst = await ethers.getContractAt("StakingWalletCosmicSignatureNft", await game.stakingWalletCosmicSignatureNft());
     const stakingRwalk = await ethers.getContractAt("StakingWalletRandomWalkNft", await game.stakingWalletRandomWalkNft());
     const charityWallet = await ethers.getContractAt("CharityWallet", await game.charityAddress());
-    const prizesWallet = await ethers.getContractAt("PrizesWallet", await game.prizesWallet());
+    // V4-era repos only ship PrizesWalletV2 (interface-identical where this
+    // script touches it); older repos only the original artifact.
+    let prizesWallet;
+    try { prizesWallet = await ethers.getContractAt("PrizesWalletV2", await game.prizesWallet()); }
+    catch (e) { prizesWallet = await ethers.getContractAt("PrizesWallet", await game.prizesWallet()); }
     const marketingAddr = await game.marketingWallet();
     const marketingWallet = await ethers.getContractAt("MarketingWallet", marketingAddr);
     // The V3 game does not reference the DAO; try the legacy getters for the
@@ -415,19 +451,14 @@ async function main() {
     let namedTokenDone = false;
     let secondPrizesWallet = null;
 
-    // V4 detection: the deploy script upgrades the proxy to V4 (and wires an
-    // art auction) only when the contracts repo ships the V4 sources; on a V3
-    // repo game.artAuction doesn't exist and S11 is skipped.
-    let artAuction = null;
-    if (typeof game.artAuction === "function") {
-        try {
-            const aaAddr = await game.artAuction();
-            if (aaAddr !== ethers.ZeroAddress) {
-                artAuction = await ethers.getContractAt("CosmicSignatureArtAuction", aaAddr);
-                console.log("V4 art auction detected:", aaAddr);
-            }
-        } catch (e) { /* V4 ABI attached but proxy still V3 */ }
+    // V4 detection: chronoStartTimeStamp() is the V4-only getter (it merged
+    // the V3 endurance-anchor pair), answered only when the proxy actually
+    // runs V4 — the attached ABI alone doesn't prove what the proxy is.
+    let isV4 = false;
+    if (typeof game.chronoStartTimeStamp === "function") {
+        try { await game.chronoStartTimeStamp(); isV4 = true; } catch (e) { /* proxy is V3- */ }
     }
+    console.log("Game version:", isV4 ? "V4" : "V3-");
 
     // -----------------------------------------------------------------------
     await step("S1: ETH donations", async () => {
@@ -463,7 +494,7 @@ async function main() {
     // -----------------------------------------------------------------------
     await step("S3: admin sweep (all setters, extremes + restore)", async () => {
         await inInactiveWindow(game, owner, async () => {
-            await adminSweep(game, owner);
+            await adminSweep(game, owner, isV4);
             // Multi-NFT main prize for the NEXT round; restored in S5.
             await TX(game.connect(owner).setMainPrizeNumCosmicSignatureNfts(2n, { gasLimit: 1000000 }));
             // Satellite-contract admin events.
@@ -754,13 +785,25 @@ async function main() {
     // -----------------------------------------------------------------------
     await step("S10: PrizesWallet replacement + round on the new wallet", async () => {
         const g = { gasLimit: 1500000 };
-        const PrizesWalletFactory = await ethers.getContractFactory("PrizesWallet");
+        let PrizesWalletFactory;
+        try { PrizesWalletFactory = await ethers.getContractFactory("PrizesWalletV2"); }
+        catch (e) { PrizesWalletFactory = await ethers.getContractFactory("PrizesWallet"); }
         secondPrizesWallet = await PrizesWalletFactory.connect(owner).deploy(gameAddr);
         await secondPrizesWallet.waitForDeployment();
         const newAddr = await secondPrizesWallet.getAddress();
         await inInactiveWindow(game, owner, async () => {
             await TX(game.connect(owner).setPrizesWallet(newAddr, { gasLimit: 1000000 }));
             await TX(secondPrizesWallet.connect(owner).setTimeoutDurationToWithdrawPrizes(600, { gasLimit: 1000000 }));
+            // With ENABLE_ASSERTS builds, a REPLACEMENT wallet asserts it
+            // handled every past round; mid-life replacement needs the bypass
+            // until its first main-prize claim (Comment-202610038). The
+            // function only exists in assert-enabled artifacts.
+            if (typeof secondPrizesWallet.setBypassSomeAsserts === "function") {
+                try {
+                    await TX(secondPrizesWallet.connect(owner).setBypassSomeAsserts(true, { gasLimit: 1000000 }));
+                    console.log("PrizesWallet #2: assert bypass enabled (replacement wallet, ENABLE_ASSERTS build).");
+                } catch (e) { /* non-assert build */ }
+            }
         });
         console.log("PrizesWallet replaced:", prizesWalletAddr, "->", newAddr);
 
@@ -786,75 +829,9 @@ async function main() {
     if (cz) await step("CZ-E: claim-triggered settlement of round 4", () => cz.phaseE());
 
     // -----------------------------------------------------------------------
-    // V4 art auction lifecycle. Runs after the last game claim (S10) while
-    // the current round has no bids (needed by inInactiveWindow; CZ-F below
-    // leaves a round OPEN with a bid, so S11 must precede it). It jumps the
-    // chain ~9 days forward (7-day lot eligibility + 48h auction duration),
-    // which CZ-F tolerates (its first-bid price just sits at the Dutch
-    // auction floor). Every V4 claim above already emitted
-    // ArtAuctionNftsMinted + ChaosZeroCycleFunded (game) and
-    // AuctionBatchRegistered (auction); this step exercises the rest.
-    if (artAuction) await step("S11: V4 art auction (bid/outbid/refund/settle/claim/forward)", async () => {
-        const g = { gasLimit: 1500000 };
-        const aaAddr = await artAuction.getAddress();
-
-        // initializeV4 emitted ArtAuctionConfigured at deploy time, outside
-        // populate's receipts — assert it on-chain instead of in the tally.
-        const confLogs = await game.queryFilter(game.filters.ArtAuctionConfigured());
-        if (confLogs.length === 0) throw new Error("no ArtAuctionConfigured event on chain (initializeV4 missing?)");
-
-        // ArtAuctionOpeningBidChanged: admin setter, round must be inactive
-        // (no game bid has landed in the current round at this point).
-        await inInactiveWindow(game, owner, async () => {
-            await TX(game.connect(owner).setArtAuctionOpeningBid(ethers.parseEther("0.002"), g));
-        });
-
-        // Take two lots from the first batch registered by the claims above.
-        const batches = recordedEvents(artAuction.interface, "AuctionBatchRegistered", aaAddr);
-        if (batches.length === 0) throw new Error("no AuctionBatchRegistered events recorded (V4 claims should register batches)");
-        const nftA = batches[0].args.firstNftId;       // full lifecycle lot
-        const nftB = batches[0].args.firstNftId + 1n;  // refund-withdrawal lot
-
-        // Pass the 7-day eligibility delay of every batch registered so far.
-        await increaseTime(7 * 24 * 3600 + 5);
-
-        // Lot A: opening bid (addr1), outbid (addr2, credits addr1's refund),
-        // self-raise by the leader (pays only the delta, ethPaid < amount).
-        let total = await artAuction.minimumNextBid(nftA);
-        await TX(artAuction.connect(addr1).bid(nftA, total, { value: total, ...g }));
-        const prevTotal = (total = await artAuction.minimumNextBid(nftA));
-        await TX(artAuction.connect(addr2).bid(nftA, total, { value: total, ...g }));
-        total = await artAuction.minimumNextBid(nftA);
-        await TX(artAuction.connect(addr2).bid(nftA, total, { value: total - prevTotal, ...g }));
-
-        // Lot B: bid + outbid, then both refund withdrawal variants
-        // (to self and to a third-party recipient).
-        let totalB = await artAuction.minimumNextBid(nftB);
-        await TX(artAuction.connect(addr3).bid(nftB, totalB, { value: totalB, ...g }));
-        totalB = await artAuction.minimumNextBid(nftB);
-        await TX(artAuction.connect(addr4).bid(nftB, totalB, { value: totalB, ...g }));
-        await TX(artAuction.connect(addr1).withdrawRefund(addr1.address, g));
-        await TX(artAuction.connect(addr3).withdrawRefund(addr5.address, g));
-
-        // Pass the 48h auction duration; settle both lots (anyone may call).
-        await increaseTime(48 * 3600 + 5);
-        await TX(artAuction.connect(owner).settle(nftA, g));
-        await TX(artAuction.connect(owner).settle(nftB, g));
-
-        // Winner delivers lot A to a chosen recipient (CS NFT Transfer from
-        // auction custody); lot B stays undelivered as an intermediate-state
-        // sample. Proceeds of both flow back into the game via donateEth.
-        await TX(artAuction.connect(addr2).claimNft(nftA, addr4.address, g));
-        await TX(artAuction.connect(owner).forwardProceeds(nftA, g));
-        await TX(artAuction.connect(owner).forwardProceeds(nftB, g));
-
-        // Surplus: force ETH above totalLiabilities onto the contract
-        // (ordinary transfers are rejected), then sweep it into the game.
-        const liabilities = await artAuction.totalLiabilities();
-        const forced = liabilities + ethers.parseEther("0.003");
-        await ethers.provider.send("hardhat_setBalance", [aaAddr, "0x" + forced.toString(16)]);
-        await TX(artAuction.connect(owner).forwardSurplus(g));
-    });
+    // (The art-auction lifecycle section of the earlier V4 iteration lived
+    // here; the current V4 removed the art auction and the ChaosZero market
+    // binding entirely, so there is nothing version-specific left to drive.)
 
     // -----------------------------------------------------------------------
     // Leave the NEXT round open and rich in data: everything before this is
@@ -881,7 +858,9 @@ async function main() {
     const expected = [
         ["BidPlaced (game)", game.interface, "BidPlaced", gameAddr],
         ["FirstBidPlacedInRound", game.interface, "FirstBidPlacedInRound", gameAddr],
-        ["MainPrizeClaimed (V3)", game.interface, "MainPrizeClaimed", gameAddr],
+        // Same event name on V3 and V4 but a different topic0 (V4 added
+        // bidCstRewardAmount); game.interface carries the right one.
+        ["MainPrizeClaimed", game.interface, "MainPrizeClaimed", gameAddr],
         ["EthDonated", game.interface, "EthDonated", gameAddr],
         ["EthDonatedWithInfo", game.interface, "EthDonatedWithInfo", gameAddr],
         ["RaffleWinnerBidderEthPrizeAllocated", game.interface, "RaffleWinnerBidderEthPrizeAllocated", gameAddr],
@@ -923,12 +902,18 @@ async function main() {
         ["DelayDurationBeforeRoundActivationChanged", game.interface, "DelayDurationBeforeRoundActivationChanged", gameAddr],
         ["RoundActivationTimeChanged", game.interface, "RoundActivationTimeChanged", gameAddr],
         ["EthDutchAuctionDurationDivisorChanged", game.interface, "EthDutchAuctionDurationDivisorChanged", gameAddr],
-        ["EthDutchAuctionEndingBidPriceDivisorChanged", game.interface, "EthDutchAuctionEndingBidPriceDivisorChanged", gameAddr],
+        // The V4 renames (getter, setter and event) of the two Dutch-auction
+        // parameter families the sweep sets.
+        isV4
+            ? ["EthDutchAuctionEndingPriceDivisorChanged", game.interface, "EthDutchAuctionEndingPriceDivisorChanged", gameAddr]
+            : ["EthDutchAuctionEndingBidPriceDivisorChanged", game.interface, "EthDutchAuctionEndingBidPriceDivisorChanged", gameAddr],
         ["EthBidPriceIncreaseDivisorChanged", game.interface, "EthBidPriceIncreaseDivisorChanged", gameAddr],
         ["EthBidRefundAmountInGasToSwallowMaxLimitChanged", game.interface, "EthBidRefundAmountInGasToSwallowMaxLimitChanged", gameAddr],
         // CstDutchAuctionDurationDivisorChanged and BidCstRewardAmountChanged are
         // V1-only (setters removed in V2+); they're in the legacy-excluded group.
-        ["CstDutchAuctionBeginningBidPriceMinLimitChanged", game.interface, "CstDutchAuctionBeginningBidPriceMinLimitChanged", gameAddr],
+        isV4
+            ? ["CstDutchAuctionOpeningPriceMinLimitChanged", game.interface, "CstDutchAuctionOpeningPriceMinLimitChanged", gameAddr]
+            : ["CstDutchAuctionBeginningBidPriceMinLimitChanged", game.interface, "CstDutchAuctionBeginningBidPriceMinLimitChanged", gameAddr],
         ["BidMessageLengthMaxLimitChanged", game.interface, "BidMessageLengthMaxLimitChanged", gameAddr],
         ["BidCstRewardAmountMultiplierChanged", game.interface, "BidCstRewardAmountMultiplierChanged", gameAddr],
         ["CstPrizeAmountChanged", game.interface, "CstPrizeAmountChanged", gameAddr],
@@ -968,29 +953,20 @@ async function main() {
             ["DonatedTokenClaimed (PrizesWallet #2)", secondPrizesWallet.interface, "DonatedTokenClaimed", newAddr],
         );
     }
-    if (artAuction) {
-        // ArtAuctionConfigured is deploy-time only (initializeV4); S11 asserts
-        // it on-chain via queryFilter instead of through this receipt tally.
-        const aaAddr = await artAuction.getAddress();
-        expected.push(
-            ["ArtAuctionOpeningBidChanged (V4)", game.interface, "ArtAuctionOpeningBidChanged", gameAddr],
-            ["ArtAuctionNftsMinted (V4)", game.interface, "ArtAuctionNftsMinted", gameAddr],
-            ["ChaosZeroCycleFunded (V4)", game.interface, "ChaosZeroCycleFunded", gameAddr],
-            ["AuctionBatchRegistered", artAuction.interface, "AuctionBatchRegistered", aaAddr],
-            ["AuctionBidPlaced", artAuction.interface, "AuctionBidPlaced", aaAddr],
-            ["AuctionRefundCredited", artAuction.interface, "AuctionRefundCredited", aaAddr],
-            ["AuctionRefundWithdrawn", artAuction.interface, "AuctionRefundWithdrawn", aaAddr],
-            ["AuctionSettled", artAuction.interface, "AuctionSettled", aaAddr],
-            ["AuctionNftDelivered", artAuction.interface, "AuctionNftDelivered", aaAddr],
-            ["AuctionProceedsForwarded", artAuction.interface, "AuctionProceedsForwarded", aaAddr],
-            ["AuctionSurplusForwarded", artAuction.interface, "AuctionSurplusForwarded", aaAddr],
-        );
-    }
-    // Environment-dependent: on Hardhat the ArbSys precompile is missing, so
-    // claims emit ArbitrumError; on a real Arbitrum node they do not. WARN only.
-    const expectedSoft = [
-        ["ArbitrumError (hardhat only)", game.interface, "ArbitrumError", gameAddr],
-    ];
+    // Environment-dependent: on Hardhat the Arbitrum precompiles are missing,
+    // so claims emit the failure events; on a real Arbitrum node they do not.
+    // WARN only. V3- has the catch-all ArbitrumError; V4 replaced it with
+    // per-call Arb*CallFailed events.
+    const expectedSoft = isV4
+        ? [
+            ["ArbSysArbBlockNumberCallFailed (hardhat only)", game.interface, "ArbSysArbBlockNumberCallFailed", gameAddr],
+            ["ArbSysArbBlockHashCallFailed (hardhat only)", game.interface, "ArbSysArbBlockHashCallFailed", gameAddr],
+            ["ArbGasInfoGetGasBacklogCallFailed (hardhat only)", game.interface, "ArbGasInfoGetGasBacklogCallFailed", gameAddr],
+            ["ArbGasInfoGetL1PricingUnitsSinceUpdateCallFailed (hardhat only)", game.interface, "ArbGasInfoGetL1PricingUnitsSinceUpdateCallFailed", gameAddr],
+        ]
+        : [
+            ["ArbitrumError (hardhat only)", game.interface, "ArbitrumError", gameAddr],
+        ];
 
     console.log("\n=== Event coverage ===");
     let missing = 0;

@@ -84,7 +84,12 @@ const basicDeploymentAdvanced = async function (
 		await charityWallet.connect(deployerAcct).transferOwnership(cosmicDAOAddr);
 	}
 
-    let PrizesWallet = await hre.ethers.getContractFactory("PrizesWallet");
+    // The V4-era repo replaced PrizesWallet with PrizesWalletV2 (same
+    // constructor and the same interface everywhere these scripts touch it);
+    // older repos only have the original artifact.
+    let PrizesWallet;
+    try { PrizesWallet = await hre.ethers.getContractFactory("PrizesWalletV2"); }
+    catch (e) { PrizesWallet = await hre.ethers.getContractFactory("PrizesWallet"); }
     prizesWallet = await PrizesWallet.connect(deployerAcct).deploy(cosmicGameProxyAddr);
     await prizesWallet.waitForDeployment();
     let prizesWalletAddr = await prizesWallet.getAddress();
