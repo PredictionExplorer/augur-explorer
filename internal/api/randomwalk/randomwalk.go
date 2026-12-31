@@ -122,10 +122,19 @@ func (a *API) respondStoreError(c *httpx.Context, err error) {
 
 // rwContractAddrs resolves marketplace + RandomWalk addresses and AIDs from
 // rw_contracts (same source as the ETL), answering the request with an
-// internal error when the registry is unreadable.
+// internal error when the registry is unreadable. An EMPTY registry is not an
+// internal error: it means the RandomWalk indexer never ran against this
+// database (common on CosmicGame-only dev setups), so every RandomWalk
+// endpoint would otherwise answer HTTP 500 for any input. That case gets the
+// legacy client-error envelope with a message naming the actual problem.
 func (a *API) rwContractAddrs(c *httpx.Context) (rwmodel.ContractAddresses, bool) {
 	addrs, err := a.repo.ContractAddrs(c.Request.Context())
 	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			common.RespondErrorJSON(c,
+				"RandomWalk contract registry is empty (rw_contracts has no row; the RandomWalk indexer has not run against this database)")
+			return rwmodel.ContractAddresses{}, false
+		}
 		a.respondStoreError(c, err)
 		return rwmodel.ContractAddresses{}, false
 	}
