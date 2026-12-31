@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"strings"
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/types"
@@ -96,6 +97,16 @@ func (e *Engine) EnsureTransactionExists(ctx context.Context, txHash common.Hash
 			e.log.Info("transaction not in RPC node, checking archive", "tx", txHash.Hex())
 			return e.fetchTransactionFromArchive(ctx, txHash.Hex(), blockNum)
 		}
+		if isUnsignedDevTxError(err) {
+			// An impersonated dev-chain transaction (hardhat_impersonateAccount)
+			// carries no real signature, so go-ethereum refuses to decode it.
+			// Such a transaction cannot exist on a real network; take the same
+			// degradation path as a pruned one (ending in a minimal record) so
+			// the events it emitted still index instead of wedging the batch.
+			e.log.Warn("transaction has no valid signature (dev-chain impersonation), degrading",
+				"tx", txHash.Hex())
+			return e.fetchTransactionFromArchive(ctx, txHash.Hex(), blockNum)
+		}
 		// Connection failures etc. must not degrade to the archive path.
 		return 0, false, fmt.Errorf("TransactionByHash failed for %s: %w", txHash.Hex(), err)
 	}
@@ -125,6 +136,15 @@ func (e *Engine) EnsureTransactionExists(ctx context.Context, txHash common.Hash
 func isNotFoundRPCError(err error) bool {
 	msg := err.Error()
 	return msg == "not found" || msg == "transaction not found"
+}
+
+// isUnsignedDevTxError matches go-ethereum's refusal to decode a transaction
+// whose signature fields are not a valid secp256k1 signature. Development
+// chains produce such transactions through sender impersonation
+// (hardhat_impersonateAccount / anvil_impersonateAccount); real networks
+// never do, because every mined transaction carries a recoverable signature.
+func isUnsignedDevTxError(err error) bool {
+	return strings.Contains(err.Error(), "invalid transaction v, r, s values")
 }
 
 // fetchTransactionFromArchive restores a pruned transaction from the archive
