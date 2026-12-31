@@ -12,6 +12,15 @@ import (
 // ContractAddrs returns the CosmicGame contract address registry
 // (cg_contracts, one row) plus the RandomWalk marketplace address.
 // A database without the registry row yields store.ErrNotFound.
+//
+// The registry row records the prizes wallet configured at deployment and is
+// never updated afterwards, so PrizesWalletAddr is overridden with the wallet
+// named by the newest indexed PrizesWalletAddressChanged event when there is
+// one. Without this, a wallet replacement leaves the dashboard naming a
+// retired escrow, and the frontend checks ERC-20/NFT donation approvals
+// against a spender the game no longer uses (its on-chain trust layer then
+// refuses the approval outright). PrizesWalletAddrs stays chronological:
+// deploy-time wallet first, then each wallet a change event introduced.
 func (r *Repo) ContractAddrs(ctx context.Context) (cgmodel.ContractAddrs, error) {
 	query := `SELECT
 			cg.cosmic_game_addr,
@@ -53,13 +62,39 @@ func (r *Repo) ContractAddrs(ctx context.Context) (cgmodel.ContractAddrs, error)
 	if err != nil {
 		return cgmodel.ContractAddrs{}, err
 	}
-	out.PrizesWalletAddrs = append(out.PrizesWalletAddrs, out.PrizesWalletAddr)
+	deployWallet := out.PrizesWalletAddr
+	current, err := r.latestPrizesWalletChange(ctx)
+	if err != nil {
+		return cgmodel.ContractAddrs{}, err
+	}
+	if current != "" {
+		out.PrizesWalletAddr = current
+	}
+	out.PrizesWalletAddrs = append(out.PrizesWalletAddrs, deployWallet)
 	for _, addr := range historic {
-		if !strings.EqualFold(addr, out.PrizesWalletAddr) {
+		if !strings.EqualFold(addr, deployWallet) {
 			out.PrizesWalletAddrs = append(out.PrizesWalletAddrs, addr)
 		}
 	}
 	return out, nil
+}
+
+// latestPrizesWalletChange returns the wallet named by the most recent
+// indexed PrizesWalletAddressChanged event, or "" when the game still runs
+// the wallet configured at deployment (no change event indexed yet).
+func (r *Repo) latestPrizesWalletChange(ctx context.Context) (string, error) {
+	var addr string
+	err := r.q(ctx).QueryRow(ctx,
+		"SELECT a.addr FROM cg_adm_prizes_wallet_addr w JOIN address a ON a.address_id = w.new_wallet_aid "+
+			"ORDER BY w.block_num DESC, w.evtlog_id DESC LIMIT 1").Scan(&addr)
+	if err != nil {
+		wrapped := store.WrapError("latest prizes wallet change", err)
+		if errors.Is(wrapped, store.ErrNotFound) {
+			return "", nil
+		}
+		return "", wrapped
+	}
+	return addr, nil
 }
 
 // UpdateImplementationAddr points the contract registry (cg_contracts,
